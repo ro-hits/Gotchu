@@ -1,0 +1,5 @@
+# Git for Windows checks out with CRLF by default. Prettier and the Linux CI expect LF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

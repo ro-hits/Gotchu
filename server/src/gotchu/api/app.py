@@ -1,0 +1,57 @@
+"""FastAPI app. Run with: uv run fastapi dev src/gotchu/api/app.py"""
+
+from uuid import uuid4
+
+from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from gotchu.api.schemas import ChatRequest, ChatResponse, ProductOut, RetailerOut
+from gotchu.bootstrap import Services, build_services
+from gotchu.core.chat import ChatService
+
+
+def create_app(services: Services | None = None) -> FastAPI:
+    svc = services or build_services()
+    app = FastAPI(title="Gotchu")
+
+    origins = sorted({o for s in svc.chat.values() for o in s.retailer.allowed_origins})
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+
+    def get_chat(retailer: str) -> ChatService:
+        chat = svc.chat.get(retailer)
+        if chat is None:
+            raise HTTPException(status_code=404, detail="Unknown retailer")
+        return chat
+
+    router = APIRouter(prefix="/api/v1")
+
+    @router.get("/retailers/{retailer}")
+    async def retailer_info(retailer: str) -> RetailerOut:
+        return RetailerOut.from_config(get_chat(retailer).retailer)
+
+    @router.post("/chat")
+    async def chat(body: ChatRequest) -> ChatResponse:
+        service = get_chat(body.retailer)
+        conversation_id = body.conversation_id or uuid4()
+        reply = await service.handle(str(conversation_id), body.message)
+        currency = service.retailer.currency
+        return ChatResponse(
+            conversation_id=conversation_id,
+            message=reply.text,
+            products=[ProductOut.from_product(p, currency) for p in reply.products],
+        )
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.include_router(router)
+    return app
+
+
+app = create_app()

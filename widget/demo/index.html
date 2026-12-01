@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo Jewelry</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, serif;
+        background: #faf8f5;
+        color: #222;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 32px;
+        border-bottom: 1px solid #e5e0d8;
+        background: #fff;
+      }
+      main {
+        max-width: 720px;
+        margin: 48px auto;
+        padding: 0 24px;
+      }
+      #checkout-note {
+        display: none;
+        padding: 12px;
+        background: #eef7ee;
+        border: 1px solid #b9dcb9;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Demo Jewelry</strong>
+      <span>Cart: <span id="cart-count">0</span></span>
+    </header>
+    <main>
+      <h1>A pretend store for testing Gotchu</h1>
+      <p>Open the assistant in the corner and try "ring under 200".</p>
+      <p id="checkout-note">This is where checkout would start.</p>
+    </main>
+
+    <script>
+      window.addEventListener('gotchu:cart-changed', (event) => {
+        document.getElementById('cart-count').textContent = event.detail.count;
+      });
+      window.addEventListener('gotchu:checkout', () => {
+        document.getElementById('checkout-note').style.display = 'block';
+      });
+    </script>
+    <!-- In production a store adds: <script src=".../gotchu.js" data-retailer="demo" async></script> -->
+    <script type="module" src="/src/loader.ts" data-retailer="demo"></script>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+[project]
+name = "gotchu"
+version = "0.1.0"
+description = "Gotchu server: the chat API behind the shopping assistant widget."
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.165.0",
+    "pyyaml>=6.0.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.11"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "gotchu"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "core does not depend on adapters, the web layer or vendor libraries"
+type = "forbidden"
+source_modules = ["gotchu.core"]
+forbidden_modules = [
+    "gotchu.adapters",
+    "gotchu.api",
+    "gotchu.bootstrap",
+    "fastapi",
+    "starlette",
+    "pydantic",
+    "httpx",
+    "yaml",
+    "anthropic",
+]
+
+[dependency-groups]
+dev = [
+    "anyio>=4.16.0",
+    "import-linter>=2.17",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
+]

@@ -1,0 +1,213 @@
+/* Lives inside the widget's Shadow DOM, so it can't leak into the store's page or be overridden by it. */
+
+:host {
+  all: initial;
+}
+
+.gotchu {
+  --gotchu-primary: #5b3cc4;
+  --gotchu-on-primary: #ffffff;
+  --gotchu-bg: #ffffff;
+  --gotchu-text: #1d1b22;
+  --gotchu-muted: #6b6778;
+  --gotchu-border: #e4e1ea;
+  --gotchu-bubble: #f3f1f7;
+
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483000;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--gotchu-text);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.launcher {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--gotchu-primary);
+  color: var(--gotchu-on-primary);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 40px));
+  background: var(--gotchu-bg);
+  border: 1px solid var(--gotchu-border);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.2);
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--gotchu-primary);
+  color: var(--gotchu-on-primary);
+  font-weight: 600;
+}
+
+.panel-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.checkout,
+.close {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 2px 10px;
+}
+
+.close {
+  border: none;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.messages {
+  flex: 1;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.message p {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  max-width: 85%;
+  width: fit-content;
+  white-space: pre-wrap;
+}
+
+.message.assistant p {
+  background: var(--gotchu-bubble);
+}
+
+.message.shopper p {
+  margin-left: auto;
+  background: var(--gotchu-primary);
+  color: var(--gotchu-on-primary);
+}
+
+.typing p {
+  color: var(--gotchu-muted);
+}
+
+.cards {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.card {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--gotchu-border);
+  border-radius: 10px;
+}
+
+.card-image {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--gotchu-bubble);
+  color: var(--gotchu-primary);
+  font-size: 24px;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.card-name {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.card-name:hover {
+  text-decoration: underline;
+}
+
+.card-price {
+  color: var(--gotchu-muted);
+}
+
+.card-add {
+  margin-top: 4px;
+  align-self: flex-start;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--gotchu-primary);
+  color: var(--gotchu-on-primary);
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--gotchu-border);
+}
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--gotchu-border);
+  border-radius: 999px;
+  font: inherit;
+  color: inherit;
+}
+
+.composer button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--gotchu-primary);
+  color: var(--gotchu-on-primary);
+}
