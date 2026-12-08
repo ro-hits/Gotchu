@@ -11,7 +11,9 @@ class Catalog(Protocol):
 
 
 class AIModel(Protocol):
-    async def next_step(self, turns: Sequence[Turn], retailer: RetailerConfig) -> AIStep: ...
+    async def next_step(
+        self, turns: Sequence[Turn], retailer: RetailerConfig, brief: str
+    ) -> AIStep: ...
 
 
 class ConversationStore(Protocol):

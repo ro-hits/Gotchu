@@ -1,5 +1,6 @@
 """Handling one chat message from a shopper."""
 
+from gotchu.core.brief import build_brief
 from gotchu.core.budget import apply_budget
 from gotchu.core.history import trim_history
 from gotchu.core.models import (
@@ -32,6 +33,7 @@ class ChatService:
         self._catalog = catalog
         self._ai = ai
         self._conversations = conversations
+        self._brief = build_brief(retailer)
 
     async def handle(self, conversation_id: str, message: str) -> ChatReply:
         limits = self.retailer.limits
@@ -44,7 +46,7 @@ class ChatService:
         text = FALLBACK_TEXT
         for _ in range(MAX_STEPS):
             step = await self._ai.next_step(
-                trim_history(turns, limits.history_turns), self.retailer
+                trim_history(turns, limits.history_turns), self.retailer, self._brief
             )
             if isinstance(step, Reply):
                 text = step.text

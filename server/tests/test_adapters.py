@@ -42,18 +42,18 @@ def test_parse_request_returns_none_for_small_talk(message: str) -> None:
 @pytest.mark.anyio
 async def test_fake_ai_searches_then_describes() -> None:
     ai = FakeAI()
-    step = await ai.next_step([UserMessage("ring under 200")], RETAILER)
+    step = await ai.next_step([UserMessage("ring under 200")], RETAILER, "")
     assert isinstance(step, Search)
 
     products = tuple(load_demo_products()[:2])
-    step = await ai.next_step([SearchResults(step.request, products)], RETAILER)
+    step = await ai.next_step([SearchResults(step.request, products)], RETAILER, "")
     assert isinstance(step, Reply)
     assert "2 rings under $200" in step.text
 
 
 @pytest.mark.anyio
 async def test_fake_ai_asks_for_details_when_it_cannot_tell() -> None:
-    step = await FakeAI().next_step([UserMessage("hi")], RETAILER)
+    step = await FakeAI().next_step([UserMessage("hi")], RETAILER, "")
     assert isinstance(step, Reply)
     assert "ring under 200" in step.text
 
@@ -120,3 +120,8 @@ def test_limits_must_be_positive(key: str) -> None:
     data = {"name": "X", "store": "demo", "ai": "fake", "limits": {key: 0}}
     with pytest.raises(ValueError):
         parse_retailer("x", data)
+
+
+def test_bare_instructions_line_is_empty() -> None:
+    config = parse_retailer("x", {"name": "X", "store": "demo", "ai": "fake", "instructions": None})
+    assert config.instructions == ""

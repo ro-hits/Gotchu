@@ -99,7 +99,9 @@ def describe(results: SearchResults) -> str:
 
 
 class FakeAI:
-    async def next_step(self, turns: Sequence[Turn], retailer: RetailerConfig) -> AIStep:
+    async def next_step(
+        self, turns: Sequence[Turn], retailer: RetailerConfig, brief: str
+    ) -> AIStep:
         last = turns[-1] if turns else None
         if isinstance(last, SearchResults):
             return Reply(describe(last))

@@ -4,6 +4,7 @@ from dataclasses import replace
 import pytest
 
 from gotchu.adapters.memory_store import InMemoryConversationStore
+from gotchu.core.brief import build_brief
 from gotchu.core.chat import FALLBACK_TEXT, FRESH_START_TEXT, MAX_STEPS, ChatService
 from gotchu.core.models import (
     AIStep,
@@ -46,9 +47,13 @@ class ScriptedAI:
     def __init__(self, steps: list[AIStep]) -> None:
         self.steps = steps
         self.seen: list[list[Turn]] = []
+        self.briefs: list[str] = []
 
-    async def next_step(self, turns: Sequence[Turn], retailer: RetailerConfig) -> AIStep:
+    async def next_step(
+        self, turns: Sequence[Turn], retailer: RetailerConfig, brief: str
+    ) -> AIStep:
         self.seen.append(list(turns))
+        self.briefs.append(brief)
         return self.steps.pop(0)
 
 
@@ -136,3 +141,26 @@ async def test_cap_starts_a_fresh_chat_without_calling_the_ai() -> None:
     assert len(ai.seen) == 2
     stored = await store.load("c1")
     assert len([t for t in stored if isinstance(t, UserMessage)]) == 2
+
+
+DEFAULT_BRIEF = (
+    "You are the shopping assistant for {name}. Only help shoppers find and buy products "
+    "from this store. If asked about anything else, say in one sentence that you can only "
+    "help with shopping here."
+)
+
+
+def test_brief_names_the_store() -> None:
+    assert build_brief(RETAILER) == DEFAULT_BRIEF.format(name="Test")
+
+
+def test_brief_adds_store_instructions() -> None:
+    brief = build_brief(replace(RETAILER, instructions="Mention free shipping."))
+    assert brief == DEFAULT_BRIEF.format(name="Test") + "\n\nMention free shipping."
+
+
+async def test_ai_receives_the_brief() -> None:
+    ai = ScriptedAI([Reply("hi")])
+    service = ChatService(RETAILER, IgnoresPriceCatalog(), ai, InMemoryConversationStore())
+    await service.handle("c1", "hello")
+    assert ai.briefs == [build_brief(RETAILER)]
