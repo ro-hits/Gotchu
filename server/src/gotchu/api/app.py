@@ -2,16 +2,20 @@
 
 from uuid import uuid4
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from gotchu.api.rate_limit import RateLimiter
 from gotchu.api.schemas import ChatRequest, ChatResponse, ProductOut, RetailerOut
 from gotchu.bootstrap import Services, build_services
 from gotchu.core.chat import ChatService
 
 
-def create_app(services: Services | None = None) -> FastAPI:
+def create_app(
+    services: Services | None = None, rate_limiter: RateLimiter | None = None
+) -> FastAPI:
     svc = services or build_services()
+    limiter = rate_limiter or RateLimiter()
     app = FastAPI(title="Gotchu")
 
     origins = sorted({o for s in svc.chat.values() for o in s.retailer.allowed_origins})
@@ -35,8 +39,11 @@ def create_app(services: Services | None = None) -> FastAPI:
         return RetailerOut.from_config(get_chat(retailer).retailer)
 
     @router.post("/chat")
-    async def chat(body: ChatRequest) -> ChatResponse:
+    async def chat(body: ChatRequest, request: Request) -> ChatResponse:
         service = get_chat(body.retailer)
+        host = request.client.host if request.client else "unknown"
+        if not limiter.allow(f"{body.retailer}:{host}", service.retailer.limits):
+            raise HTTPException(status_code=429, detail="Too many messages")
         conversation_id = body.conversation_id or uuid4()
         reply = await service.handle(str(conversation_id), body.message)
         if reply.new_conversation:

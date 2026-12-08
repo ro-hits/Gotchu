@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -5,6 +7,7 @@ from gotchu.adapters.demo_store import DemoCatalog
 from gotchu.adapters.fake_ai import FakeAI
 from gotchu.adapters.memory_store import InMemoryConversationStore
 from gotchu.api.app import create_app
+from gotchu.api.rate_limit import RateLimiter
 from gotchu.bootstrap import Services
 from gotchu.core.chat import ChatService
 from gotchu.core.models import RetailerConfig, UsageLimits
@@ -94,3 +97,29 @@ def test_cors_allows_configured_origin_only(client: TestClient) -> None:
     blocked = client.get("/health", headers={"Origin": "https://evil.example"})
     assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert "access-control-allow-origin" not in blocked.headers
+
+
+def _fake_clock() -> Callable[[], float]:
+    return lambda: 1000.0
+
+
+def test_chat_returns_429_after_the_limit() -> None:
+    client = TestClient(create_app(rate_limiter=RateLimiter(clock=_fake_clock())))
+    statuses = [
+        client.post("/api/v1/chat", json={"retailer": "demo", "message": "hi"}).status_code
+        for _ in range(11)
+    ]
+    assert statuses == [200] * 10 + [429]
+
+
+def test_429_has_cors_headers() -> None:
+    client = TestClient(create_app(rate_limiter=RateLimiter(clock=_fake_clock())))
+    headers = {"Origin": "http://localhost:5173"}
+    for _ in range(10):
+        client.post("/api/v1/chat", json={"retailer": "demo", "message": "hi"}, headers=headers)
+    response = client.post(
+        "/api/v1/chat", json={"retailer": "demo", "message": "hi"}, headers=headers
+    )
+    assert response.status_code == 429
+    assert response.json() == {"detail": "Too many messages"}
+    assert "access-control-allow-origin" in response.headers
