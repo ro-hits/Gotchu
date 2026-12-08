@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { ApiClient, Product, RetailerInfo } from '../api/client';
+import { ApiError, type ApiClient, type Product, type RetailerInfo } from '../api/client';
 import type { HostActions } from '../host';
 import { ProductCard } from './ProductCard';
 
@@ -75,8 +75,13 @@ export function App({ retailer, api, host }: Props) {
       conversationId.current = reply.conversationId;
       writeConversationId(retailer, reply.conversationId);
       push('assistant', reply.message, reply.products);
-    } catch {
-      push('assistant', "Sorry, I couldn't reach the store just now. Please try again.");
+    } catch (error) {
+      push(
+        'assistant',
+        error instanceof ApiError && error.status === 429
+          ? "You're sending messages quickly. Please wait a moment and try again."
+          : "Sorry, I couldn't reach the store just now. Please try again.",
+      );
     } finally {
       setSending(false);
     }

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ApiClient, Product } from '../api/client';
+import { ApiError, type ApiClient, type Product } from '../api/client';
 import type { HostActions } from '../host';
 import { App } from './App';
 import { safeUrl } from './format';
@@ -118,6 +118,19 @@ describe('App', () => {
     await openAndSend('ring under 200');
 
     expect(await screen.findByText(/couldn't reach the store/)).toBeTruthy();
+  });
+
+  it('asks the shopper to slow down on 429', async () => {
+    const api = fakeApi({ sendMessage: vi.fn().mockRejectedValue(new ApiError(429)) });
+    render(<App retailer="demo" api={api} host={null} />);
+
+    await openAndSend('ring');
+
+    expect(
+      await screen.findByText(
+        "You're sending messages quickly. Please wait a moment and try again.",
+      ),
+    ).toBeTruthy();
   });
 });
 
