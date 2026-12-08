@@ -39,6 +39,8 @@ def create_app(services: Services | None = None) -> FastAPI:
         service = get_chat(body.retailer)
         conversation_id = body.conversation_id or uuid4()
         reply = await service.handle(str(conversation_id), body.message)
+        if reply.new_conversation:
+            conversation_id = uuid4()
         currency = service.retailer.currency
         return ChatResponse(
             conversation_id=conversation_id,

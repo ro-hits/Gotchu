@@ -1,6 +1,7 @@
 """Handling one chat message from a shopper."""
 
 from gotchu.core.budget import apply_budget
+from gotchu.core.history import trim_history
 from gotchu.core.models import (
     AssistantMessage,
     ChatReply,
@@ -16,6 +17,7 @@ from gotchu.core.ports import AIModel, Catalog, ConversationStore
 MAX_STEPS = 3
 
 FALLBACK_TEXT = "Sorry, I couldn't finish that one. Could you say it another way?"
+FRESH_START_TEXT = "That was a long chat, so let's start fresh. What are you looking for?"
 
 
 class ChatService:
@@ -32,13 +34,18 @@ class ChatService:
         self._conversations = conversations
 
     async def handle(self, conversation_id: str, message: str) -> ChatReply:
+        limits = self.retailer.limits
         turns = await self._conversations.load(conversation_id)
+        if sum(isinstance(t, UserMessage) for t in turns) >= limits.messages_per_conversation:
+            return ChatReply(FRESH_START_TEXT, (), new_conversation=True)
         turns.append(UserMessage(message))
 
         products: tuple[Product, ...] = ()
         text = FALLBACK_TEXT
         for _ in range(MAX_STEPS):
-            step = await self._ai.next_step(turns, self.retailer)
+            step = await self._ai.next_step(
+                trim_history(turns, limits.history_turns), self.retailer
+            )
             if isinstance(step, Reply):
                 text = step.text
                 break

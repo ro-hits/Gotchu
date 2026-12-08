@@ -1,7 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from gotchu.adapters.demo_store import DemoCatalog
+from gotchu.adapters.fake_ai import FakeAI
+from gotchu.adapters.memory_store import InMemoryConversationStore
 from gotchu.api.app import create_app
+from gotchu.bootstrap import Services
+from gotchu.core.chat import ChatService
+from gotchu.core.models import RetailerConfig, UsageLimits
 
 
 @pytest.fixture
@@ -36,6 +42,26 @@ def test_conversation_id_is_reused(client: TestClient) -> None:
         json={"retailer": "demo", "message": "ring", "conversation_id": first["conversation_id"]},
     ).json()
     assert second["conversation_id"] == first["conversation_id"]
+
+
+def test_cap_returns_a_new_conversation_id() -> None:
+    retailer = RetailerConfig(
+        id="demo",
+        name="Demo",
+        store="demo",
+        ai="fake",
+        limits=UsageLimits(messages_per_conversation=1),
+    )
+    chat = ChatService(retailer, DemoCatalog(), FakeAI(), InMemoryConversationStore())
+    client = TestClient(create_app(Services(chat={"demo": chat})))
+
+    first = client.post("/api/v1/chat", json={"retailer": "demo", "message": "hi"}).json()
+    second = client.post(
+        "/api/v1/chat",
+        json={"retailer": "demo", "message": "again", "conversation_id": first["conversation_id"]},
+    ).json()
+
+    assert second["conversation_id"] != first["conversation_id"]
 
 
 def test_unknown_retailer_is_404(client: TestClient) -> None:

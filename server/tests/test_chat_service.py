@@ -1,9 +1,10 @@
 from collections.abc import Sequence
+from dataclasses import replace
 
 import pytest
 
 from gotchu.adapters.memory_store import InMemoryConversationStore
-from gotchu.core.chat import FALLBACK_TEXT, MAX_STEPS, ChatService
+from gotchu.core.chat import FALLBACK_TEXT, FRESH_START_TEXT, MAX_STEPS, ChatService
 from gotchu.core.models import (
     AIStep,
     AssistantMessage,
@@ -15,6 +16,7 @@ from gotchu.core.models import (
     SearchRequest,
     SearchResults,
     Turn,
+    UsageLimits,
     UserMessage,
 )
 
@@ -95,3 +97,42 @@ async def test_conversations_are_separate() -> None:
     await service.handle("c2", "two")
 
     assert ai.seen[1] == [UserMessage("two")]
+
+
+async def test_ai_sees_trimmed_history() -> None:
+    retailer = replace(RETAILER, limits=UsageLimits(history_turns=3))
+    store = InMemoryConversationStore()
+    earlier: list[Turn] = [
+        UserMessage("q1"),
+        AssistantMessage("a1"),
+        UserMessage("q2"),
+        AssistantMessage("a2"),
+    ]
+    await store.save("c1", earlier)
+    ai = ScriptedAI([Reply("ok")])
+    service = ChatService(retailer, IgnoresPriceCatalog(), ai, store)
+
+    await service.handle("c1", "q3")
+
+    assert len(ai.seen[0]) <= 3
+    assert isinstance(ai.seen[0][0], UserMessage)
+    # Trimming only affects what the AI sees, not what is stored.
+    assert len(await store.load("c1")) == 6
+
+
+async def test_cap_starts_a_fresh_chat_without_calling_the_ai() -> None:
+    retailer = replace(RETAILER, limits=UsageLimits(messages_per_conversation=2))
+    store = InMemoryConversationStore()
+    ai = ScriptedAI([Reply("one"), Reply("two")])
+    service = ChatService(retailer, IgnoresPriceCatalog(), ai, store)
+
+    await service.handle("c1", "a")
+    await service.handle("c1", "b")
+    reply = await service.handle("c1", "c")
+
+    assert reply.text == FRESH_START_TEXT
+    assert reply.new_conversation is True
+    assert reply.products == ()
+    assert len(ai.seen) == 2
+    stored = await store.load("c1")
+    assert len([t for t in stored if isinstance(t, UserMessage)]) == 2

@@ -101,3 +101,4 @@ type AIStep = Search | Reply
 class ChatReply:
     text: str
     products: tuple[Product, ...]
+    new_conversation: bool = False
