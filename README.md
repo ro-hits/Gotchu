@@ -7,7 +7,7 @@ Right now it runs end to end against a fake AI and a demo store, so you don't ne
 ## Layout
 
 - `server/` is the chat API: Python 3.13, FastAPI, uv. `core/` holds the business logic, `adapters/` has the demo store and fake AI, `api/` has the routes, and `bootstrap.py` wires them together. `core/` must not import adapters, FastAPI or vendor SDKs, and `lint-imports` checks this.
-- `server/retailers/` has one YAML config per store: name, colors, budget defaults and allowed origins.
+- `server/retailers/` has one YAML config per store: name, colors, budget defaults, usage limits, assistant instructions and allowed origins.
 - `widget/` is the embeddable chat widget: TypeScript and Preact, built into a single `dist/gotchu.js`. `widget/demo/index.html` is a fake store page for local testing.
 
 ## Setup

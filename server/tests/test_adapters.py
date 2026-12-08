@@ -5,13 +5,14 @@ import pytest
 from gotchu.adapters.demo_store import DemoCatalog, load_demo_products
 from gotchu.adapters.fake_ai import FakeAI, parse_request
 from gotchu.adapters.memory_store import InMemoryConversationStore
-from gotchu.adapters.retailer_config import load_retailers
+from gotchu.adapters.retailer_config import load_retailers, parse_retailer
 from gotchu.core.models import (
     Reply,
     RetailerConfig,
     Search,
     SearchRequest,
     SearchResults,
+    UsageLimits,
     UserMessage,
 )
 
@@ -86,3 +87,36 @@ def test_demo_retailer_config_loads() -> None:
     assert demo.ai == "fake"
     assert demo.budget.max_results == 6
     assert "http://localhost:5173" in demo.allowed_origins
+
+
+def test_limits_default_when_missing() -> None:
+    config = parse_retailer("x", {"name": "X", "store": "demo", "ai": "fake"})
+    assert config.limits == UsageLimits()
+    assert config.instructions == ""
+
+
+def test_limits_and_instructions_are_read() -> None:
+    config = parse_retailer(
+        "x",
+        {
+            "name": "X",
+            "store": "demo",
+            "ai": "fake",
+            "limits": {"messages_per_minute": 5, "history_turns": 4},
+            "instructions": "Mention free shipping.",
+        },
+    )
+    assert config.limits.messages_per_minute == 5
+    assert config.limits.history_turns == 4
+    assert config.limits.messages_per_day == 100
+    assert config.instructions == "Mention free shipping."
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["messages_per_minute", "messages_per_day", "messages_per_conversation", "history_turns"],
+)
+def test_limits_must_be_positive(key: str) -> None:
+    data = {"name": "X", "store": "demo", "ai": "fake", "limits": {key: 0}}
+    with pytest.raises(ValueError):
+        parse_retailer("x", data)

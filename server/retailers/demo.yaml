@@ -10,6 +10,11 @@ colors:
 budget:
   max_results: 6
   default_max_price: null
+limits:
+  messages_per_minute: 10
+  messages_per_day: 100
+  messages_per_conversation: 30
+  history_turns: 12
 allowed_origins:
   - http://localhost:5173
   - http://127.0.0.1:5173

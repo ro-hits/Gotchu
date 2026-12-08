@@ -6,13 +6,21 @@ from typing import Any
 
 import yaml
 
-from gotchu.core.models import BudgetRules, Colors, RetailerConfig
+from gotchu.core.models import BudgetRules, Colors, RetailerConfig, UsageLimits
 
 RETAILER_ID = re.compile(r"^[a-z0-9-]+$")
 
 
 def _to_cents(value: Any) -> int | None:
     return None if value is None else round(float(value) * 100)
+
+
+def _parse_limits(retailer_id: str, data: dict[str, Any]) -> UsageLimits:
+    values = {key: int(value) for key, value in data.items()}
+    for key, value in values.items():
+        if value < 1:
+            raise ValueError(f"{retailer_id}: {key} must be at least 1")
+    return UsageLimits(**values)
 
 
 def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
@@ -35,6 +43,8 @@ def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
         colors=Colors(**(data.get("colors") or {})),
         budget=budget_rules,
         allowed_origins=tuple(data.get("allowed_origins") or ()),
+        limits=_parse_limits(retailer_id, data.get("limits") or {}),
+        instructions=data.get("instructions", ""),
         **optional,
     )
 

@@ -37,6 +37,14 @@ class Colors:
 
 
 @dataclass(frozen=True, slots=True)
+class UsageLimits:
+    messages_per_minute: int = 10
+    messages_per_day: int = 100
+    messages_per_conversation: int = 30
+    history_turns: int = 12
+
+
+@dataclass(frozen=True, slots=True)
 class RetailerConfig:
     id: str
     name: str
@@ -47,6 +55,8 @@ class RetailerConfig:
     colors: Colors = field(default_factory=Colors)
     budget: BudgetRules = field(default_factory=BudgetRules)
     allowed_origins: tuple[str, ...] = ()
+    limits: UsageLimits = field(default_factory=UsageLimits)
+    instructions: str = ""
 
 
 # A conversation is a list of turns.
