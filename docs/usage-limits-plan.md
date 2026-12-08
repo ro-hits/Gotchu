@@ -132,7 +132,7 @@ These cases aren't covered by the spec's "done when" list, but they're likely to
   - `test_allowed_again_after_a_minute`: after the 11th is refused, advance the clock by 61 seconds. The next call is `True`, which also shows the refused call wasn't counted.
   - `test_daily_limit`: use `UsageLimits(messages_per_minute=1000)`, so only the daily limit applies. The 101st call within 24 hours is `False`. After advancing the clock by 86,401 seconds, calls are `True` again.
   - `test_keys_are_separate`: when key `"demo:1.1.1.1"` is used up, `"demo:2.2.2.2"` and `"other:1.1.1.1"` are still `True`.
-  - `test_stale_keys_are_cleared`: use `max_keys=2` and three keys. After advancing the clock by more than a day and calling a fourth key, the limiter holds at most 2 keys. Add a small `__len__` method so the test can check this.
+  - `test_stale_keys_are_cleared`: use `max_keys=3` and three keys. After advancing the clock by more than a day and calling a fourth key, check which keys remain: the stale ones are gone and the recent one kept its count.
 
   In `test_api.py`:
   - `test_chat_returns_429_after_the_limit`: send 11 posts with `create_app(rate_limiter=RateLimiter(clock=fake))`. The 11th returns 429.

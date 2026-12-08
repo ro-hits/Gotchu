@@ -44,7 +44,7 @@ def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
         budget=budget_rules,
         allowed_origins=tuple(data.get("allowed_origins") or ()),
         limits=_parse_limits(retailer_id, data.get("limits") or {}),
-        instructions=data.get("instructions") or "",
+        instructions=(data.get("instructions") or "").strip(),
         **optional,
     )
 

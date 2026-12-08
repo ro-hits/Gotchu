@@ -119,8 +119,7 @@ async def test_ai_sees_trimmed_history() -> None:
 
     await service.handle("c1", "q3")
 
-    assert len(ai.seen[0]) <= 3
-    assert isinstance(ai.seen[0][0], UserMessage)
+    assert list(ai.seen[0]) == [UserMessage("q2"), AssistantMessage("a2"), UserMessage("q3")]
     # Trimming only affects what the AI sees, not what is stored.
     assert len(await store.load("c1")) == 6
 

@@ -11,6 +11,11 @@ from gotchu.bootstrap import Services, build_services
 from gotchu.core.chat import ChatService
 
 
+def _client_key(retailer: str, request: Request) -> str:
+    host = request.client.host if request.client else "unknown"
+    return f"{retailer}:{host}"
+
+
 def create_app(
     services: Services | None = None, rate_limiter: RateLimiter | None = None
 ) -> FastAPI:
@@ -41,8 +46,7 @@ def create_app(
     @router.post("/chat")
     async def chat(body: ChatRequest, request: Request) -> ChatResponse:
         service = get_chat(body.retailer)
-        host = request.client.host if request.client else "unknown"
-        if not limiter.allow(f"{body.retailer}:{host}", service.retailer.limits):
+        if not limiter.allow(_client_key(body.retailer, request), service.retailer.limits):
             raise HTTPException(status_code=429, detail="Too many messages")
         conversation_id = body.conversation_id or uuid4()
         reply = await service.handle(str(conversation_id), body.message)

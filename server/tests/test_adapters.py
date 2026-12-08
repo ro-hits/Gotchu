@@ -122,6 +122,11 @@ def test_limits_must_be_positive(key: str) -> None:
         parse_retailer("x", data)
 
 
+def test_instructions_are_stripped() -> None:
+    data = {"name": "X", "store": "demo", "ai": "fake", "instructions": "Mention free shipping.\n"}
+    assert parse_retailer("x", data).instructions == "Mention free shipping."
+
+
 def test_bare_instructions_line_is_empty() -> None:
     config = parse_retailer("x", {"name": "X", "store": "demo", "ai": "fake", "instructions": None})
     assert config.instructions == ""

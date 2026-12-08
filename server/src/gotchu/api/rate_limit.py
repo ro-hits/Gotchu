@@ -16,9 +16,6 @@ class RateLimiter:
         self._max_keys = max_keys
         self._hits: OrderedDict[str, deque[float]] = OrderedDict()
 
-    def __len__(self) -> int:
-        return len(self._hits)
-
     def allow(self, key: str, limits: UsageLimits) -> bool:
         now = self._clock()
         hits = self._hits.setdefault(key, deque())

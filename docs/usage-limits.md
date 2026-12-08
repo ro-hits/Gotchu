@@ -25,7 +25,7 @@ Out:
 
 **Layer 1: checks before the AI**
 
-- **Rate limit per visitor**, keyed on IP address. It allows 10 messages a minute and 100 a day. Past that, `POST /api/v1/chat` returns 429 and the AI isn't called. This is the real protection against scripts.
+- **Rate limit per visitor**, keyed on the store and IP address. It allows 10 messages a minute and 100 a day. Past that, `POST /api/v1/chat` returns 429 and the AI isn't called. This is the real protection against scripts.
 - **Conversation cap.** A conversation can have at most 30 shopper messages. After that the server doesn't call the AI. It replies "That was a long chat, so let's start fresh. What are you looking for?" and returns a new `conversation_id`, which the widget already picks up. The cap only keeps one chat from growing forever. A script can get around it by leaving out `conversation_id`, which is why the rate limit matters.
 - The existing 1000-character message limit stays.
 

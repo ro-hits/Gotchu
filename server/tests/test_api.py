@@ -2,11 +2,12 @@ from collections.abc import Callable, Sequence
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from gotchu.adapters.demo_store import DemoCatalog
 from gotchu.adapters.fake_ai import FakeAI
 from gotchu.adapters.memory_store import InMemoryConversationStore
-from gotchu.api.app import create_app
+from gotchu.api.app import _client_key, create_app
 from gotchu.api.rate_limit import RateLimiter
 from gotchu.bootstrap import Services
 from gotchu.core.chat import ChatService
@@ -167,3 +168,26 @@ def test_ai_is_not_called_when_refused() -> None:
     calls = spy.calls
     assert client.post("/api/v1/chat", json=body).status_code == 429
     assert spy.calls == calls
+
+
+def _request(client: tuple[str, int] | None) -> Request:
+    return Request({"type": "http", "client": client, "headers": []})
+
+
+def test_client_key_without_a_client_is_unknown() -> None:
+    assert _client_key("demo", _request(None)) == "demo:unknown"
+
+
+def test_client_key_uses_the_host() -> None:
+    assert _client_key("demo", _request(("1.2.3.4", 5000))) == "demo:1.2.3.4"
+
+
+def test_two_ips_do_not_share_an_allowance() -> None:
+    app = create_app(rate_limiter=RateLimiter(clock=_fake_clock()))
+    first = TestClient(app, client=("1.1.1.1", 1))
+    second = TestClient(app, client=("2.2.2.2", 1))
+    body = {"retailer": "demo", "message": "hi"}
+    for _ in range(10):
+        assert first.post("/api/v1/chat", json=body).status_code == 200
+    assert first.post("/api/v1/chat", json=body).status_code == 429
+    assert second.post("/api/v1/chat", json=body).status_code == 200
