@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,7 +10,7 @@ from gotchu.api.app import create_app
 from gotchu.api.rate_limit import RateLimiter
 from gotchu.bootstrap import Services
 from gotchu.core.chat import ChatService
-from gotchu.core.models import RetailerConfig, UsageLimits
+from gotchu.core.models import AIStep, RetailerConfig, Turn, UsageLimits
 
 
 @pytest.fixture
@@ -99,8 +99,28 @@ def test_cors_allows_configured_origin_only(client: TestClient) -> None:
     assert "access-control-allow-origin" not in blocked.headers
 
 
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class SpyAI:
+    def __init__(self) -> None:
+        self.calls = 0
+        self._inner = FakeAI()
+
+    async def next_step(
+        self, turns: Sequence[Turn], retailer: RetailerConfig, brief: str
+    ) -> AIStep:
+        self.calls += 1
+        return await self._inner.next_step(turns, retailer, brief)
+
+
 def _fake_clock() -> Callable[[], float]:
-    return lambda: 1000.0
+    return FakeClock()
 
 
 def test_chat_returns_429_after_the_limit() -> None:
@@ -123,3 +143,27 @@ def test_429_has_cors_headers() -> None:
     assert response.status_code == 429
     assert response.json() == {"detail": "Too many messages"}
     assert "access-control-allow-origin" in response.headers
+
+
+def test_limit_lifts_after_a_minute_on_the_injected_clock() -> None:
+    clock = FakeClock()
+    client = TestClient(create_app(rate_limiter=RateLimiter(clock=clock)))
+    body = {"retailer": "demo", "message": "hi"}
+    for _ in range(10):
+        assert client.post("/api/v1/chat", json=body).status_code == 200
+    assert client.post("/api/v1/chat", json=body).status_code == 429
+    clock.now += 61
+    assert client.post("/api/v1/chat", json=body).status_code == 200
+
+
+def test_ai_is_not_called_when_refused() -> None:
+    retailer = RetailerConfig(id="demo", name="Demo", store="demo", ai="fake")
+    spy = SpyAI()
+    chat = ChatService(retailer, DemoCatalog(), spy, InMemoryConversationStore())
+    client = TestClient(create_app(Services(chat={"demo": chat}), RateLimiter(clock=_fake_clock())))
+    body = {"retailer": "demo", "message": "hi"}
+    for _ in range(10):
+        assert client.post("/api/v1/chat", json=body).status_code == 200
+    calls = spy.calls
+    assert client.post("/api/v1/chat", json=body).status_code == 429
+    assert spy.calls == calls

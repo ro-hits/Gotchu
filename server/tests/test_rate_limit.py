@@ -21,9 +21,12 @@ def test_eleventh_message_in_a_minute_is_refused() -> None:
 def test_allowed_again_after_a_minute() -> None:
     clock = FakeClock()
     limiter = RateLimiter(clock=clock)
-    for _ in range(11):
-        limiter.allow("demo:1.1.1.1", LIMITS)
-    clock.now += 61
+    for _ in range(10):
+        assert limiter.allow("demo:1.1.1.1", LIMITS) is True
+    clock.now += 30
+    assert [limiter.allow("demo:1.1.1.1", LIMITS) for _ in range(10)] == [False] * 10
+    # The first 10 are now over a minute old; refusals at +30 must not count.
+    clock.now += 31
     assert limiter.allow("demo:1.1.1.1", LIMITS) is True
 
 
@@ -32,8 +35,10 @@ def test_daily_limit() -> None:
     limiter = RateLimiter(clock=clock)
     limits = UsageLimits(messages_per_minute=1000)
     assert all(limiter.allow("demo:1.1.1.1", limits) for _ in range(100))
-    assert limiter.allow("demo:1.1.1.1", limits) is False
-    clock.now += 86_401
+    clock.now += 43_200
+    assert [limiter.allow("demo:1.1.1.1", limits) for _ in range(100)] == [False] * 100
+    # The first 100 are now over a day old; refusals at +12h must not count.
+    clock.now += 43_201
     assert limiter.allow("demo:1.1.1.1", limits) is True
 
 
@@ -48,9 +53,13 @@ def test_keys_are_separate() -> None:
 
 def test_stale_keys_are_cleared() -> None:
     clock = FakeClock()
-    limiter = RateLimiter(clock=clock, max_keys=2)
-    for key in ("a", "b", "c"):
-        limiter.allow(key, LIMITS)
-    clock.now += 86_401
-    limiter.allow("d", LIMITS)
-    assert len(limiter) <= 2
+    limiter = RateLimiter(clock=clock, max_keys=3)
+    limiter.allow("stale1", LIMITS)  # at t=0
+    limiter.allow("stale2", LIMITS)
+    clock.now += 86_390
+    for _ in range(10):
+        limiter.allow("recent", LIMITS)  # used up, all within the last minute
+    clock.now += 11  # both stale keys are now over a day old, "recent" is not
+    limiter.allow("new", LIMITS)  # third key triggers the sweep
+    assert set(limiter._hits) == {"recent", "new"}
+    assert limiter.allow("recent", LIMITS) is False  # kept its count

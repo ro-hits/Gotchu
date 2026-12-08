@@ -15,7 +15,7 @@ def create_app(
     services: Services | None = None, rate_limiter: RateLimiter | None = None
 ) -> FastAPI:
     svc = services or build_services()
-    limiter = rate_limiter or RateLimiter()
+    limiter = RateLimiter() if rate_limiter is None else rate_limiter
     app = FastAPI(title="Gotchu")
 
     origins = sorted({o for s in svc.chat.values() for o in s.retailer.allowed_origins})
