@@ -124,6 +124,12 @@ async def test_bad_price_is_ignored() -> None:
 
 
 @pytest.mark.anyio
+async def test_infinite_price_is_ignored() -> None:
+    ai = reply_with({"tool_calls": [tool_call('{"min_price": 1e999, "max_price": "inf"}')]})
+    assert await ask(ai) == Search(SearchRequest())
+
+
+@pytest.mark.anyio
 async def test_text_becomes_reply() -> None:
     assert await ask(reply_with({"content": "  Hi there "})) == Reply("Hi there")
 
@@ -141,9 +147,21 @@ def raise_timeout(request: httpx.Request) -> httpx.Response:
         lambda request: httpx.Response(200, json=answer({"content": ""})),
         lambda request: httpx.Response(200, json=answer({"tool_calls": [tool_call({}, "other")]})),
         lambda request: httpx.Response(200, json=answer({"tool_calls": [tool_call("not json")]})),
+        lambda request: httpx.Response(200, json=answer({"tool_calls": [tool_call("[]")]})),
+        lambda request: httpx.Response(200, json=answer({"content": [{"type": "text"}]})),
         raise_timeout,
     ],
-    ids=["429", "500", "error-body", "empty", "wrong-tool", "bad-arguments", "timeout"],
+    ids=[
+        "429",
+        "500",
+        "error-body",
+        "empty",
+        "wrong-tool",
+        "bad-arguments",
+        "list-arguments",
+        "list-content",
+        "timeout",
+    ],
 )
 @pytest.mark.anyio
 async def test_failures_raise_ai_unavailable(

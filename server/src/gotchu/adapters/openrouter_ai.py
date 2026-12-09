@@ -85,7 +85,7 @@ def _messages(turns: Sequence[Turn], brief: str) -> list[dict[str, Any]]:
 def _cents(value: Any) -> int | None:
     try:
         return round(float(value) * 100)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -95,6 +95,8 @@ def _step(message: dict[str, Any]) -> AIStep:
         if function["name"] != TOOL_NAME:
             raise AIUnavailable(f"unknown tool {function['name']!r}")
         args = json.loads(function["arguments"])
+        if not isinstance(args, dict):
+            raise AIUnavailable("tool arguments are not an object")
         return Search(
             SearchRequest(
                 text=str(args.get("text") or ""),
@@ -141,5 +143,12 @@ class OpenRouterAI:
             )
             response.raise_for_status()
             return _step(response.json()["choices"][0]["message"])
-        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as error:
+        except (
+            httpx.HTTPError,
+            KeyError,
+            IndexError,
+            TypeError,
+            ValueError,
+            AttributeError,
+        ) as error:
             raise AIUnavailable(str(error)) from error
