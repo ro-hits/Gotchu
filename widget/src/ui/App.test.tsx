@@ -201,25 +201,25 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Engagement rings' })).toBeNull();
   });
 
-  it('suggestions are disabled while sending', async () => {
+  it('suggestions are gone while a reply is pending', async () => {
     const api = fakeApi({ sendMessage: vi.fn(neverResolves) });
     render(<App retailer="demo" api={api} host={null} />);
 
     await openChat();
     fireEvent.click(screen.getByRole('button', { name: 'Gift under $100' }));
 
+    expect(await screen.findByText('Doing some magic for you…')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Engagement rings' })).toBeNull();
     expect(api.sendMessage).toHaveBeenCalledOnce();
-    const enabled = screen
-      .queryAllByRole('button', { name: /Gift under \$100|Engagement rings/ })
-      .filter((button) => !(button as HTMLButtonElement).disabled);
-    expect(enabled).toEqual([]);
   });
 
-  it('skips blank suggestions', async () => {
+  it('skips blank and repeated suggestions', async () => {
     const api = fakeApi({
       getRetailer: vi
         .fn()
-        .mockResolvedValue(retailerInfo({ suggestions: ['Gift under $100', ' '] })),
+        .mockResolvedValue(
+          retailerInfo({ suggestions: ['Gift under $100', ' ', 'Gift under $100'] }),
+        ),
     });
     const { container } = render(<App retailer="demo" api={api} host={null} />);
 
@@ -249,6 +249,7 @@ describe('App', () => {
     await advance(4000);
     fireEvent.click(screen.getByRole('button', { name: 'Hide message' }));
     expect(screen.queryByText('Looking for a gift?')).toBeNull();
+    expect(sessionStorage.getItem('gotchu:nudge-dismissed:demo')).toBe('1');
     unmount();
 
     render(<App retailer="demo" api={fakeApi()} host={null} />);

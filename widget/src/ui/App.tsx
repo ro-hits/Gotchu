@@ -18,7 +18,7 @@ interface Message {
 }
 
 const STORAGE_KEY = 'gotchu:conversation';
-const NUDGE_KEY = 'gotchu:nudge-hidden';
+const NUDGE_KEY = 'gotchu:nudge-dismissed';
 const NUDGE_DELAY_MS = 4000;
 
 function readSession(key: string): string | null {
@@ -145,7 +145,8 @@ export function App({ retailer, api, host }: Props) {
   }
 
   const storeName = info?.name ?? 'Shopping assistant';
-  const suggestions = info?.suggestions.filter((s) => s.trim()) ?? [];
+  // Blank and repeated suggestions from the store's settings are dropped.
+  const suggestions = [...new Set(info?.suggestions.map((s) => s.trim()).filter(Boolean))];
 
   return (
     <div class="gotchu" style={style}>
@@ -180,7 +181,7 @@ export function App({ retailer, api, host }: Props) {
               {messages.length === 0 && suggestions.length > 0 && (
                 <div class="suggestions">
                   {suggestions.map((s) => (
-                    <button key={s} type="button" disabled={sending} onClick={() => sendText(s)}>
+                    <button key={s} type="button" onClick={() => sendText(s)}>
                       {s}
                     </button>
                   ))}

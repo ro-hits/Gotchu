@@ -55,6 +55,20 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+/*
+ * Browsers without color-mix() would drop every rule using the shades above, leaving the
+ * launcher and avatar transparent. A custom property can't fall back by itself, so redefine
+ * the shades with plain colors instead.
+ */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .gotchu {
+    --gotchu-accent-light: var(--gotchu-accent);
+    --gotchu-accent-ink: var(--gotchu-primary);
+    --gotchu-accent-line: var(--gotchu-accent);
+    --gotchu-accent-wash: #f6efe2;
+  }
+}
+
 /* Launcher and nudge */
 
 .launcher-row {
@@ -75,6 +89,8 @@ a:focus-visible {
   background: radial-gradient(circle at 30% 30%, var(--gotchu-accent-light), var(--gotchu-accent));
   color: var(--gotchu-primary);
   font-size: 22px;
+  /* Plain shadow first, for browsers without color-mix(). */
+  box-shadow: 0 6px 20px rgb(42 36 32 / 0.25);
   box-shadow:
     0 6px 20px color-mix(in srgb, var(--gotchu-accent) 50%, transparent),
     0 0 0 5px color-mix(in srgb, var(--gotchu-accent) 14%, transparent);
