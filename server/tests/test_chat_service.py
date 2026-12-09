@@ -75,11 +75,11 @@ async def test_search_results_are_filtered_by_budget() -> None:
     reply = await service.handle("c1", "ring under 200")
 
     assert reply.text == "Here you go"
-    assert [p.id for p in reply.products] == ["cheap", "pricey"]
+    assert [p.id for p in reply.products] == ["cheap"]
     # The AI saw only the budget-filtered results.
     results = ai.seen[1][-1]
     assert isinstance(results, SearchResults)
-    assert [p.id for p in results.products] == ["cheap", "pricey"]
+    assert [p.id for p in results.products] == ["cheap"]
 
 
 async def test_history_is_kept_between_messages() -> None:
