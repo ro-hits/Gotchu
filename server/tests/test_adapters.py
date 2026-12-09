@@ -21,6 +21,13 @@ def test_demo_catalog_has_about_20_unique_products() -> None:
     assert len({p.id for p in products}) == len(products)
 
 
+def test_demo_products_have_pictures() -> None:
+    images = Path(__file__).resolve().parents[2] / "widget" / "demo" / "images"
+    for p in load_demo_products():
+        assert p.image_url == f"/demo/images/{p.id}.svg"
+        assert (images / f"{p.id}.svg").exists(), p.id
+
+
 @pytest.mark.anyio
 async def test_demo_catalog_search() -> None:
     results = await DemoCatalog().search(SearchRequest(category="ring", max_price_cents=20000))

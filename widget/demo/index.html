@@ -5,43 +5,277 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Demo Jewelry</title>
     <style>
+      /* A pretend jewelry store. It has its own look on purpose: it plays a shop that isn't Gotchu. */
+      :root {
+        --paper: #fbf8f2;
+        --ink: #2a2420;
+        --muted: #7a6e62;
+        --gold: #b58a3c;
+        --rule: #e6dccb;
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
-        font-family: Georgia, serif;
-        background: #faf8f5;
-        color: #222;
+        font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+        background: var(--paper);
+        color: var(--ink);
+        line-height: 1.5;
       }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 32px;
+      }
+      .small {
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
       header {
+        border-bottom: 1px solid var(--rule);
+      }
+      header .wrap {
         display: flex;
+        align-items: baseline;
         justify-content: space-between;
-        align-items: center;
-        padding: 16px 32px;
-        border-bottom: 1px solid #e5e0d8;
-        background: #fff;
+        gap: 24px;
+        padding-top: 28px;
+        padding-bottom: 24px;
       }
-      main {
-        max-width: 720px;
-        margin: 48px auto;
-        padding: 0 24px;
+      .wordmark {
+        font-size: 26px;
+        letter-spacing: 0.02em;
       }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 28px;
+      }
+      nav a:hover,
+      .cart:hover {
+        color: var(--gold);
+      }
+
       #checkout-note {
         display: none;
-        padding: 12px;
-        background: #eef7ee;
-        border: 1px solid #b9dcb9;
+        margin: 24px 0 0;
+        padding: 14px 18px;
+        border: 1px solid var(--gold);
+        text-align: center;
+      }
+
+      .banner {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 48px;
+        align-items: center;
+        padding: 64px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .banner .small {
+        color: var(--gold);
+      }
+      h1 {
+        margin: 12px 0 16px;
+        font-size: 48px;
+        font-weight: normal;
+        line-height: 1.1;
+      }
+      .banner p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 18px;
+      }
+
+      .featured {
+        padding: 56px 0 24px;
+      }
+      .featured h2 {
+        margin: 0 0 32px;
+        font-weight: normal;
+        text-align: center;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 40px 24px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .grid a:hover .name {
+        color: var(--gold);
+      }
+      .name {
+        margin-top: 14px;
+      }
+      .price {
+        color: var(--muted);
+      }
+
+      .hint {
+        margin: 40px 0 0;
+        padding: 28px 0;
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+        font-size: 20px;
+        font-style: italic;
+        text-align: center;
+      }
+
+      footer .wrap {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        padding-top: 32px;
+        padding-bottom: 96px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      footer nav {
+        gap: 20px;
+      }
+
+      @media (max-width: 760px) {
+        header .wrap,
+        footer .wrap {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 12px;
+        }
+        .wrap {
+          padding: 0 20px;
+        }
+        nav {
+          gap: 8px 18px;
+        }
+        .banner {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+          padding: 40px 0;
+        }
+        h1 {
+          font-size: 36px;
+        }
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
     </style>
   </head>
   <body>
     <header>
-      <strong>Demo Jewelry</strong>
-      <span>Cart: <span id="cart-count">0</span></span>
+      <div class="wrap">
+        <a class="wordmark" href="#">Demo Jewelry</a>
+        <nav class="small" aria-label="Shop">
+          <a href="#">Rings</a>
+          <a href="#">Necklaces</a>
+          <a href="#">Earrings</a>
+          <a href="#">Bracelets</a>
+        </nav>
+        <a class="cart small" href="#">Cart (<span id="cart-count">0</span>)</a>
+      </div>
     </header>
-    <main>
-      <h1>A pretend store for testing Gotchu</h1>
-      <p>Open the assistant in the corner and try "ring under 200".</p>
+
+    <main class="wrap">
       <p id="checkout-note">This is where checkout would start.</p>
+
+      <section class="banner">
+        <div>
+          <p class="small">New this season</p>
+          <h1>Fine jewelry, gently priced</h1>
+          <p>Real gemstones set in sterling silver and gold, made to be worn every day.</p>
+        </div>
+        <img src="/demo/images/neck-004.svg" width="400" height="300" alt="Emerald Halo Pendant" />
+      </section>
+
+      <section class="featured">
+        <h2>Featured pieces</h2>
+        <ul class="grid">
+          <li>
+            <a href="#product-ring-002">
+              <img src="/demo/images/ring-002.svg" width="400" height="300" alt="" />
+              <div class="name">Amethyst Solitaire Ring</div>
+              <div class="price">$129</div>
+            </a>
+          </li>
+          <li>
+            <a href="#product-ring-003">
+              <img src="/demo/images/ring-003.svg" width="400" height="300" alt="" />
+              <div class="name">Blue Topaz Halo Ring</div>
+              <div class="price">$179</div>
+            </a>
+          </li>
+          <li>
+            <a href="#product-neck-002">
+              <img src="/demo/images/neck-002.svg" width="400" height="300" alt="" />
+              <div class="name">Citrine Drop Necklace</div>
+              <div class="price">$119</div>
+            </a>
+          </li>
+          <li>
+            <a href="#product-neck-004">
+              <img src="/demo/images/neck-004.svg" width="400" height="300" alt="" />
+              <div class="name">Emerald Halo Pendant</div>
+              <div class="price">$429</div>
+            </a>
+          </li>
+          <li>
+            <a href="#product-ear-002">
+              <img src="/demo/images/ear-002.svg" width="400" height="300" alt="" />
+              <div class="name">Opal Stud Earrings</div>
+              <div class="price">$89</div>
+            </a>
+          </li>
+          <li>
+            <a href="#product-ear-003">
+              <img src="/demo/images/ear-003.svg" width="400" height="300" alt="" />
+              <div class="name">Morganite Drop Earrings</div>
+              <div class="price">$169</div>
+            </a>
+          </li>
+          <li>
+            <a href="#product-brace-003">
+              <img src="/demo/images/brace-003.svg" width="400" height="300" alt="" />
+              <div class="name">Aquamarine Bangle</div>
+              <div class="price">$229</div>
+            </a>
+          </li>
+          <li>
+            <a href="#product-brace-005">
+              <img src="/demo/images/brace-005.svg" width="400" height="300" alt="" />
+              <div class="name">Pearl Charm Bracelet</div>
+              <div class="price">$99</div>
+            </a>
+          </li>
+        </ul>
+
+        <p class="hint">Not sure where to start? Ask Gem in the corner.</p>
+      </section>
     </main>
+
+    <footer>
+      <div class="wrap">
+        <span>Demo Jewelry · A pretend store for trying Gotchu</span>
+        <nav aria-label="Help">
+          <a href="#">Shipping</a>
+          <a href="#">Returns</a>
+          <a href="#">Care guide</a>
+        </nav>
+      </div>
+    </footer>
 
     <script>
       window.addEventListener('gotchu:cart-changed', (event) => {

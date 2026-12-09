@@ -20,6 +20,8 @@ def load_demo_products() -> list[Product]:
             price_cents=item["price_cents"],
             description=item.get("description", ""),
             product_url=f"#product-{item['id']}",
+            # Pictures live in widget/demo/images, so they only load on the demo page.
+            image_url=item.get("image"),
         )
         for item in raw
     ]
