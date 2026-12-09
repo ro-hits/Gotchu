@@ -22,7 +22,10 @@ def test_demo_catalog_has_about_20_unique_products() -> None:
 
 
 def test_demo_products_have_pictures() -> None:
+    # Reads widget/demo/images from the repo root.
     images = Path(__file__).resolve().parents[2] / "widget" / "demo" / "images"
+    if not images.is_dir():
+        pytest.skip("widget/demo/images not found (server tested alone)")
     for p in load_demo_products():
         assert p.image_url == f"/demo/images/{p.id}.svg"
         assert (images / f"{p.id}.svg").exists(), p.id
@@ -164,3 +167,30 @@ def test_suggestions_are_text() -> None:
 def test_suggestions_must_be_a_list() -> None:
     with pytest.raises(ValueError, match="must be a list"):
         parse_retailer("x", {**BASE, "suggestions": "x"})
+
+
+@pytest.mark.parametrize(
+    ("colors", "key"),
+    [
+        ({"accent": None}, "accent"),
+        ({"accent": "b58a3c"}, "accent"),
+        ({"on_primary": "#fff"}, "on_primary"),
+        ({"accent": 123456}, "accent"),
+        ({"shadow": "#000000"}, "shadow"),
+    ],
+)
+def test_bad_colors_name_the_store_and_key(colors: dict[str, object], key: str) -> None:
+    with pytest.raises(ValueError, match=rf"x: .*{key}"):
+        parse_retailer("x", {**BASE, "colors": colors})
+
+
+def test_suggestions_skip_empty_items() -> None:
+    config = parse_retailer("x", {**BASE, "suggestions": ["A", None, " ", "B"] + [None] * 3})
+    assert config.suggestions == ("A", "B")
+
+
+@pytest.mark.parametrize("key", ["assistant_name", "nudge"])
+@pytest.mark.parametrize("value", [["Gem"], False, {"a": 1}])
+def test_text_settings_must_be_text(key: str, value: object) -> None:
+    with pytest.raises(ValueError, match=rf"x: {key} must be text"):
+        parse_retailer("x", {**BASE, key: value})

@@ -9,6 +9,7 @@ import yaml
 from gotchu.core.models import BudgetRules, Colors, RetailerConfig, UsageLimits
 
 RETAILER_ID = re.compile(r"^[a-z0-9-]+$")
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def _to_cents(value: Any) -> int | None:
@@ -31,20 +32,36 @@ def _list_setting(retailer_id: str, data: dict[str, Any], key: str) -> list[Any]
 
 
 def _text_setting(retailer_id: str, data: dict[str, Any], key: str, max_len: int) -> str:
-    text = str(data.get(key) or "").strip()
+    value = data.get(key)
+    if value is not None and (isinstance(value, bool) or not isinstance(value, str | int | float)):
+        raise ValueError(f"{retailer_id}: {key} must be text")
+    text = str(value if value is not None else "").strip()
     if len(text) > max_len:
         raise ValueError(f"{retailer_id}: {key} must be at most {max_len} characters")
     return text
 
 
 def _suggestions(retailer_id: str, data: dict[str, Any]) -> tuple[str, ...]:
-    items = tuple(str(s).strip() for s in _list_setting(retailer_id, data, "suggestions"))
+    raw = _list_setting(retailer_id, data, "suggestions")
+    items = tuple(text for s in raw if s is not None and (text := str(s).strip()))
     if len(items) > 4:
         raise ValueError(f"{retailer_id}: suggestions must have at most 4 items")
     for item in items:
         if len(item) > 40:
             raise ValueError(f"{retailer_id}: suggestions must be at most 40 characters each")
     return items
+
+
+def _colors(retailer_id: str, data: dict[str, Any]) -> Colors:
+    values = data.get("colors") or {}
+    for key, value in values.items():
+        if key not in Colors.__dataclass_fields__:
+            raise ValueError(f"{retailer_id}: unknown color {key!r}")
+        if not isinstance(value, str) or not HEX_COLOR.match(value):
+            raise ValueError(
+                f'{retailer_id}: colors.{key} must be a hex color like "#b58a3c" (quote it in YAML)'
+            )
+    return Colors(**values)
 
 
 def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
@@ -64,7 +81,7 @@ def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
         name=data["name"],
         store=data["store"],
         ai=data["ai"],
-        colors=Colors(**(data.get("colors") or {})),
+        colors=_colors(retailer_id, data),
         budget=budget_rules,
         allowed_origins=tuple(_list_setting(retailer_id, data, "allowed_origins")),
         limits=_parse_limits(retailer_id, data.get("limits") or {}),
