@@ -130,3 +130,15 @@ def test_instructions_are_stripped() -> None:
 def test_bare_instructions_line_is_empty() -> None:
     config = parse_retailer("x", {"name": "X", "store": "demo", "ai": "fake", "instructions": None})
     assert config.instructions == ""
+
+
+def test_ai_model_and_categories_are_read(tmp_path: Path) -> None:
+    (tmp_path / "shop.yaml").write_text(
+        "name: Shop\nstore: demo\nai: openrouter\n"
+        "ai_model: some/model\ncategories: [ring, necklace]\n",
+        "utf-8",
+    )
+    config = load_retailers(tmp_path)["shop"]
+    assert config.ai_model == "some/model"
+    assert config.categories == ("ring", "necklace")
+    assert parse_retailer("x", {"name": "X", "store": "demo", "ai": "fake"}).categories == ()

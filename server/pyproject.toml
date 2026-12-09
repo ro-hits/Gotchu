@@ -5,6 +5,8 @@ description = "Gotchu server: the chat API behind the shopping assistant widget.
 requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]>=0.165.0",
+    "httpx>=0.29",
+    "python-dotenv>=1.2",
     "pyyaml>=6.0.4",
 ]
 
@@ -42,6 +44,7 @@ forbidden_modules = [
     "starlette",
     "pydantic",
     "httpx",
+    "dotenv",
     "yaml",
     "anthropic",
 ]

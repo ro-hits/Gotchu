@@ -45,6 +45,8 @@ def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
         allowed_origins=tuple(data.get("allowed_origins") or ()),
         limits=_parse_limits(retailer_id, data.get("limits") or {}),
         instructions=(data.get("instructions") or "").strip(),
+        ai_model=str(data.get("ai_model") or ""),
+        categories=tuple(str(c) for c in data.get("categories") or ()),
         **optional,
     )
 

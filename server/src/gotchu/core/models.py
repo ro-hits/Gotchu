@@ -57,6 +57,8 @@ class RetailerConfig:
     allowed_origins: tuple[str, ...] = ()
     limits: UsageLimits = field(default_factory=UsageLimits)
     instructions: str = ""
+    ai_model: str = ""
+    categories: tuple[str, ...] = ()
 
 
 # A conversation is a list of turns.
