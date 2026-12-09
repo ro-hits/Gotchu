@@ -30,6 +30,23 @@ def _list_setting(retailer_id: str, data: dict[str, Any], key: str) -> list[Any]
     return value
 
 
+def _text_setting(retailer_id: str, data: dict[str, Any], key: str, max_len: int) -> str:
+    text = str(data.get(key) or "").strip()
+    if len(text) > max_len:
+        raise ValueError(f"{retailer_id}: {key} must be at most {max_len} characters")
+    return text
+
+
+def _suggestions(retailer_id: str, data: dict[str, Any]) -> tuple[str, ...]:
+    items = tuple(str(s).strip() for s in _list_setting(retailer_id, data, "suggestions"))
+    if len(items) > 4:
+        raise ValueError(f"{retailer_id}: suggestions must have at most 4 items")
+    for item in items:
+        if len(item) > 40:
+            raise ValueError(f"{retailer_id}: suggestions must be at most 40 characters each")
+    return items
+
+
 def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
     if not RETAILER_ID.match(retailer_id):
         raise ValueError(f"Bad store id {retailer_id!r}: use lowercase letters, digits and dashes")
@@ -54,6 +71,9 @@ def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
         instructions=(data.get("instructions") or "").strip(),
         ai_model=str(data.get("ai_model") or ""),
         categories=tuple(str(c) for c in _list_setting(retailer_id, data, "categories")),
+        assistant_name=_text_setting(retailer_id, data, "assistant_name", 30),
+        nudge=_text_setting(retailer_id, data, "nudge", 60),
+        suggestions=_suggestions(retailer_id, data),
         **optional,
     )
 

@@ -6,6 +6,7 @@ from gotchu.adapters.demo_store import DemoCatalog, load_demo_products
 from gotchu.adapters.memory_store import InMemoryConversationStore
 from gotchu.adapters.retailer_config import load_retailers, parse_retailer
 from gotchu.core.models import (
+    Colors,
     SearchRequest,
     UsageLimits,
     UserMessage,
@@ -107,3 +108,52 @@ def test_list_settings_must_be_lists(key: str) -> None:
     data = {"name": "X", "store": "demo", "ai": "fake", key: "ring"}
     with pytest.raises(ValueError, match=f"x: {key}"):
         parse_retailer("x", data)
+
+
+BASE = {"name": "X", "store": "demo", "ai": "fake"}
+
+
+def test_concierge_settings_are_read() -> None:
+    config = parse_retailer(
+        "x",
+        {
+            **BASE,
+            "assistant_name": "Gem",
+            "nudge": "Hi",
+            "suggestions": ["A", "B"],
+            "colors": {"accent": "#000000"},
+        },
+    )
+    assert config.assistant_name == "Gem"
+    assert config.nudge == "Hi"
+    assert config.suggestions == ("A", "B")
+    assert config.colors.accent == "#000000"
+
+
+def test_concierge_settings_default_to_empty() -> None:
+    config = parse_retailer("x", BASE)
+    assert (config.assistant_name, config.nudge, config.suggestions) == ("", "", ())
+    assert Colors() == Colors("#2a2420", "#fbf6ec", "#b58a3c")
+
+
+@pytest.mark.parametrize(
+    ("data", "setting"),
+    [
+        ({"assistant_name": "a" * 31}, "assistant_name"),
+        ({"nudge": "a" * 61}, "nudge"),
+        ({"suggestions": ["a"] * 5}, "suggestions"),
+        ({"suggestions": ["a" * 41]}, "suggestions"),
+    ],
+)
+def test_concierge_limits(data: dict[str, object], setting: str) -> None:
+    with pytest.raises(ValueError, match=rf"x: {setting} must"):
+        parse_retailer("x", {**BASE, **data})
+
+
+def test_suggestions_are_text() -> None:
+    assert parse_retailer("x", {**BASE, "suggestions": [100]}).suggestions == ("100",)
+
+
+def test_suggestions_must_be_a_list() -> None:
+    with pytest.raises(ValueError, match="must be a list"):
+        parse_retailer("x", {**BASE, "suggestions": "x"})

@@ -32,8 +32,9 @@ class BudgetRules:
 
 @dataclass(frozen=True, slots=True)
 class Colors:
-    primary: str = "#5b3cc4"
-    on_primary: str = "#ffffff"
+    primary: str = "#2a2420"
+    on_primary: str = "#fbf6ec"
+    accent: str = "#b58a3c"
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +60,9 @@ class RetailerConfig:
     instructions: str = ""
     ai_model: str = ""
     categories: tuple[str, ...] = ()
+    assistant_name: str = ""
+    nudge: str = ""
+    suggestions: tuple[str, ...] = ()
 
 
 # A conversation is a list of turns.

@@ -43,6 +43,7 @@ class ChatResponse(BaseModel):
 class ColorsOut(BaseModel):
     primary: str
     on_primary: str
+    accent: str
 
 
 class RetailerOut(BaseModel):
@@ -51,6 +52,9 @@ class RetailerOut(BaseModel):
     currency: str
     greeting: str
     colors: ColorsOut
+    assistant_name: str
+    nudge: str
+    suggestions: list[str]
 
     @classmethod
     def from_config(cls, config: RetailerConfig) -> "RetailerOut":
@@ -59,5 +63,12 @@ class RetailerOut(BaseModel):
             name=config.name,
             currency=config.currency,
             greeting=config.greeting,
-            colors=ColorsOut(primary=config.colors.primary, on_primary=config.colors.on_primary),
+            colors=ColorsOut(
+                primary=config.colors.primary,
+                on_primary=config.colors.on_primary,
+                accent=config.colors.accent,
+            ),
+            assistant_name=config.assistant_name,
+            nudge=config.nudge,
+            suggestions=list(config.suggestions),
         )

@@ -103,7 +103,10 @@ def test_bad_requests_are_rejected(client: TestClient, body: dict[str, str]) -> 
 def test_retailer_info(client: TestClient) -> None:
     body = client.get("/api/v1/retailers/demo").json()
     assert body["name"] == "Demo Jewelry"
-    assert body["colors"]["primary"].startswith("#")
+    assert body["assistant_name"] == "Gem"
+    assert body["nudge"]
+    assert len(body["suggestions"]) == 3
+    assert body["colors"] == {"primary": "#2a2420", "on_primary": "#fbf6ec", "accent": "#b58a3c"}
 
 
 def test_cors_allows_configured_origin_only(client: TestClient) -> None:

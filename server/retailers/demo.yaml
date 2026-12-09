@@ -6,9 +6,13 @@ ai_model: nvidia/nemotron-3.5-super-vl:free
 categories: [ring, earrings, necklace, bracelet]
 currency: USD
 greeting: Hi! Tell me what you're looking for and your budget, like "ring under 200".
+assistant_name: Gem
+nudge: Looking for a gift?
+suggestions: [Gift under $100, Engagement rings, Something for mom]
 colors:
-  primary: "#5b3cc4"
-  on_primary: "#ffffff"
+  primary: "#2a2420"
+  on_primary: "#fbf6ec"
+  accent: "#b58a3c"
 budget:
   max_results: 6
   default_max_price: null
