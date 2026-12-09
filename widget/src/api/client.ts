@@ -18,8 +18,16 @@ export interface RetailerInfo {
   name: string;
   currency: string;
   greeting: string;
-  colors: { primary: string; onPrimary: string };
+  /** The assistant's name, such as "Gem". Empty when the store hasn't named it. */
+  assistantName: string;
+  /** The speech bubble shown by the launcher. Empty means no nudge. */
+  nudge: string;
+  suggestions: string[];
+  colors: { primary: string; onPrimary: string; accent: string };
 }
+
+/** Gold, used when an older server doesn't send an accent color. */
+const DEFAULT_ACCENT = '#b58a3c';
 
 export interface ApiClient {
   getRetailer(retailer: string): Promise<RetailerInfo>;
@@ -56,7 +64,11 @@ interface RetailerDto {
   name: string;
   currency: string;
   greeting: string;
-  colors: { primary: string; on_primary: string };
+  // Optional so the widget still works with a server from before these settings.
+  assistant_name?: string;
+  nudge?: string;
+  suggestions?: string[];
+  colors: { primary: string; on_primary: string; accent?: string };
 }
 
 export function createApiClient(
@@ -81,7 +93,14 @@ export function createApiClient(
         name: dto.name,
         currency: dto.currency,
         greeting: dto.greeting,
-        colors: { primary: dto.colors.primary, onPrimary: dto.colors.on_primary },
+        assistantName: dto.assistant_name ?? '',
+        nudge: dto.nudge ?? '',
+        suggestions: dto.suggestions ?? [],
+        colors: {
+          primary: dto.colors.primary,
+          onPrimary: dto.colors.on_primary,
+          accent: dto.colors.accent ?? DEFAULT_ACCENT,
+        },
       };
     },
 

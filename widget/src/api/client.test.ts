@@ -65,13 +65,43 @@ describe('createApiClient', () => {
         name: 'Demo',
         currency: 'USD',
         greeting: 'Hi',
-        colors: { primary: '#000', on_primary: '#fff' },
+        assistant_name: 'Gem',
+        nudge: 'Looking for a gift?',
+        suggestions: ['Gift under $100', 'Engagement rings'],
+        colors: { primary: '#000', on_primary: '#fff', accent: '#abc' },
       }),
     );
     const info = await createApiClient('', fetchFn).getRetailer('demo');
 
     expect(fetchFn.mock.calls[0][0]).toBe('/api/v1/retailers/demo');
-    expect(info.colors).toEqual({ primary: '#000', onPrimary: '#fff' });
+    expect(info).toEqual({
+      id: 'demo',
+      name: 'Demo',
+      currency: 'USD',
+      greeting: 'Hi',
+      assistantName: 'Gem',
+      nudge: 'Looking for a gift?',
+      suggestions: ['Gift under $100', 'Engagement rings'],
+      colors: { primary: '#000', onPrimary: '#fff', accent: '#abc' },
+    });
+  });
+
+  it('fills in defaults when an older server leaves out the concierge settings', async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse({
+        id: 'demo',
+        name: 'Demo',
+        currency: 'USD',
+        greeting: 'Hi',
+        colors: { primary: '#000', on_primary: '#fff' },
+      }),
+    );
+    const info = await createApiClient('', fetchFn).getRetailer('demo');
+
+    expect(info.assistantName).toBe('');
+    expect(info.nudge).toBe('');
+    expect(info.suggestions).toEqual([]);
+    expect(info.colors).toEqual({ primary: '#000', onPrimary: '#fff', accent: '#b58a3c' });
   });
 
   it('throws ApiError on a failed response', async () => {

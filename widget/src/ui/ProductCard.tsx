@@ -27,13 +27,15 @@ export function ProductCard({ product, onAddToCart }: Props) {
 
   return (
     <li class="card">
-      {image ? (
-        <img class="card-image" src={image} alt="" loading="lazy" />
-      ) : (
-        <div class="card-image placeholder" aria-hidden="true">
-          ◆
-        </div>
-      )}
+      <div class="card-photo">
+        {image ? (
+          <img src={image} alt="" loading="lazy" />
+        ) : (
+          <span class="placeholder" aria-hidden="true">
+            ◆
+          </span>
+        )}
+      </div>
       <div class="card-body">
         {link ? (
           <a class="card-name" href={link} target="_top">

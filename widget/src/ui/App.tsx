@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, type ApiClient, type Product, type RetailerInfo } from '../api/client';
 import type { HostActions } from '../host';
+import { Launcher } from './Launcher';
 import { ProductCard } from './ProductCard';
 
 interface Props {
@@ -17,20 +18,22 @@ interface Message {
 }
 
 const STORAGE_KEY = 'gotchu:conversation';
+const NUDGE_KEY = 'gotchu:nudge-hidden';
+const NUDGE_DELAY_MS = 4000;
 
-function readConversationId(retailer: string): string | null {
+function readSession(key: string): string | null {
   try {
-    return sessionStorage.getItem(`${STORAGE_KEY}:${retailer}`);
+    return sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeConversationId(retailer: string, id: string): void {
+function writeSession(key: string, value: string): void {
   try {
-    sessionStorage.setItem(`${STORAGE_KEY}:${retailer}`, id);
+    sessionStorage.setItem(key, value);
   } catch {
-    // Storage can be blocked. The chat still works, it just won't survive a reload.
+    // Storage can be blocked. The widget still works, it just forgets on reload.
   }
 }
 
@@ -41,7 +44,11 @@ export function App({ retailer, api, host }: Props) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [cartCount, setCartCount] = useState(0);
-  const conversationId = useRef<string | null>(readConversationId(retailer));
+  const [nudgeDue, setNudgeDue] = useState(false);
+  const [nudgeHidden, setNudgeHidden] = useState(
+    () => readSession(`${NUDGE_KEY}:${retailer}`) !== null,
+  );
+  const conversationId = useRef<string | null>(readSession(`${STORAGE_KEY}:${retailer}`));
   const nextId = useRef(1);
   const listRef = useRef<HTMLOListElement>(null);
 
@@ -50,21 +57,42 @@ export function App({ retailer, api, host }: Props) {
   }, [api, retailer]);
 
   useEffect(() => {
+    if (nudgeHidden) return;
+    const timer = setTimeout(() => setNudgeDue(true), NUDGE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [nudgeHidden]);
+
+  useEffect(() => {
     listRef.current?.lastElementChild?.scrollIntoView?.({ block: 'end' });
   }, [messages]);
+
+  function hideNudge() {
+    setNudgeHidden(true);
+    writeSession(`${NUDGE_KEY}:${retailer}`, '1');
+  }
+
+  function openChat() {
+    hideNudge();
+    setOpen(true);
+  }
 
   function push(from: Message['from'], text: string, products: Product[] = []) {
     const message = { id: nextId.current++, from, text, products };
     setMessages((current) => [...current, message]);
   }
 
-  async function send(event: Event) {
+  function submit(event: Event) {
     event.preventDefault();
-    const text = draft.trim();
+    if (!draft.trim() || sending) return;
+    setDraft('');
+    void sendText(draft);
+  }
+
+  async function sendText(raw: string) {
+    const text = raw.trim();
     if (!text || sending) return;
 
     push('shopper', text);
-    setDraft('');
     setSending(true);
     try {
       const reply = await api.sendMessage({
@@ -73,7 +101,7 @@ export function App({ retailer, api, host }: Props) {
         message: text,
       });
       conversationId.current = reply.conversationId;
-      writeConversationId(retailer, reply.conversationId);
+      writeSession(`${STORAGE_KEY}:${retailer}`, reply.conversationId);
       push('assistant', reply.message, reply.products);
     } catch (error) {
       push(
@@ -93,25 +121,46 @@ export function App({ retailer, api, host }: Props) {
     setCartCount(await host.getCartCount());
   }
 
+  const name = info?.assistantName.trim() ?? '';
   const style = info
-    ? { '--gotchu-primary': info.colors.primary, '--gotchu-on-primary': info.colors.onPrimary }
+    ? {
+        '--gotchu-primary': info.colors.primary,
+        '--gotchu-on-primary': info.colors.onPrimary,
+        '--gotchu-accent': info.colors.accent,
+      }
     : undefined;
 
   if (!open) {
+    const nudge = info?.nudge.trim();
     return (
       <div class="gotchu" style={style}>
-        <button type="button" class="launcher" onClick={() => setOpen(true)}>
-          Need help shopping?
-        </button>
+        <Launcher
+          assistantName={name}
+          nudge={nudgeDue && !nudgeHidden && nudge ? nudge : null}
+          onOpen={openChat}
+          onHideNudge={hideNudge}
+        />
       </div>
     );
   }
+
+  const storeName = info?.name ?? 'Shopping assistant';
+  const suggestions = info?.suggestions.filter((s) => s.trim()) ?? [];
 
   return (
     <div class="gotchu" style={style}>
       <section class="panel" role="dialog" aria-label="Shopping assistant">
         <header class="panel-header">
-          <span>{info?.name ?? 'Shopping assistant'}</span>
+          <span class="avatar" aria-hidden="true">
+            ✦
+          </span>
+          <div class="panel-title">
+            <span class="title">{name ? `${name} · ${storeName}` : storeName}</span>
+            <span class="status">
+              <span class="dot" aria-hidden="true" />
+              here to help
+            </span>
+          </div>
           <div class="panel-actions">
             {host && cartCount > 0 && (
               <button type="button" class="checkout" onClick={() => host.goToCheckout()}>
@@ -128,6 +177,15 @@ export function App({ retailer, api, host }: Props) {
           {info && (
             <li class="message assistant">
               <p>{info.greeting}</p>
+              {messages.length === 0 && suggestions.length > 0 && (
+                <div class="suggestions">
+                  {suggestions.map((s) => (
+                    <button key={s} type="button" disabled={sending} onClick={() => sendText(s)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
             </li>
           )}
           {messages.map((m) => (
@@ -143,18 +201,29 @@ export function App({ retailer, api, host }: Props) {
             </li>
           ))}
           {sending && (
-            <li class="message assistant typing">
-              <p>Looking…</p>
+            <li class="message assistant waiting">
+              <p role="status">
+                <span class="spark" aria-hidden="true">
+                  ✦
+                </span>
+                <span class="spark" aria-hidden="true">
+                  ✦
+                </span>
+                <span class="spark" aria-hidden="true">
+                  ✦
+                </span>
+                <span class="waiting-text">Doing some magic for you…</span>
+              </p>
             </li>
           )}
         </ol>
 
-        <form class="composer" onSubmit={send}>
+        <form class="composer" onSubmit={submit}>
           <input
             type="text"
             value={draft}
             onInput={(e) => setDraft(e.currentTarget.value)}
-            placeholder="Try “ring under 200”"
+            placeholder={name ? `Ask ${name} anything…` : 'Ask me anything…'}
             aria-label="Message"
             maxLength={1000}
           />

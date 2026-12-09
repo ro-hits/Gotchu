@@ -39,7 +39,8 @@ describe('loader', () => {
 
     const container = mount(script);
     expect(container?.shadowRoot?.querySelector('style')).not.toBeNull();
-    expect(container?.shadowRoot?.textContent).toContain('Need help shopping?');
+    const launcher = container?.shadowRoot?.querySelector('.launcher');
+    expect(launcher?.getAttribute('aria-label')).toBe('Open shopping assistant');
     expect(mount(script)).toBeNull();
   });
 
