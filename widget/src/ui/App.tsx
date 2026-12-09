@@ -3,6 +3,8 @@ import { ApiError, type ApiClient, type Product, type RetailerInfo } from '../ap
 import type { HostActions } from '../host';
 import { Launcher } from './Launcher';
 import { ProductCard } from './ProductCard';
+import { readSession, writeSession } from './session';
+import { useNudge } from './useNudge';
 
 interface Props {
   retailer: string;
@@ -18,24 +20,6 @@ interface Message {
 }
 
 const STORAGE_KEY = 'gotchu:conversation';
-const NUDGE_KEY = 'gotchu:nudge-dismissed';
-const NUDGE_DELAY_MS = 4000;
-
-function readSession(key: string): string | null {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeSession(key: string, value: string): void {
-  try {
-    sessionStorage.setItem(key, value);
-  } catch {
-    // Storage can be blocked. The widget still works, it just forgets on reload.
-  }
-}
 
 export function App({ retailer, api, host }: Props) {
   const [open, setOpen] = useState(false);
@@ -44,35 +28,38 @@ export function App({ retailer, api, host }: Props) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [cartCount, setCartCount] = useState(0);
-  const [nudgeDue, setNudgeDue] = useState(false);
-  const [nudgeHidden, setNudgeHidden] = useState(
-    () => readSession(`${NUDGE_KEY}:${retailer}`) !== null,
-  );
   const conversationId = useRef<string | null>(readSession(`${STORAGE_KEY}:${retailer}`));
   const nextId = useRef(1);
   const listRef = useRef<HTMLOListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  const name = info?.assistantName.trim() ?? '';
+  const nudge = useNudge(retailer, info?.nudge.trim() ?? '');
 
   useEffect(() => {
     api.getRetailer(retailer).then(setInfo, () => setInfo(null));
   }, [api, retailer]);
 
+  // Keep the keyboard where the shopper is: in the message box while the panel is open,
+  // back on the launcher once it closes.
   useEffect(() => {
-    if (nudgeHidden) return;
-    const timer = setTimeout(() => setNudgeDue(true), NUDGE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [nudgeHidden]);
+    if (open) inputRef.current?.focus();
+    else if (wasOpen.current) launcherRef.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   useEffect(() => {
     listRef.current?.lastElementChild?.scrollIntoView?.({ block: 'end' });
   }, [messages]);
 
   function hideNudge() {
-    setNudgeHidden(true);
-    writeSession(`${NUDGE_KEY}:${retailer}`, '1');
+    nudge.hide();
+    launcherRef.current?.focus();
   }
 
   function openChat() {
-    hideNudge();
+    nudge.hide();
     setOpen(true);
   }
 
@@ -121,7 +108,6 @@ export function App({ retailer, api, host }: Props) {
     setCartCount(await host.getCartCount());
   }
 
-  const name = info?.assistantName.trim() ?? '';
   const style = info
     ? {
         '--gotchu-primary': info.colors.primary,
@@ -131,12 +117,12 @@ export function App({ retailer, api, host }: Props) {
     : undefined;
 
   if (!open) {
-    const nudge = info?.nudge.trim();
     return (
       <div class="gotchu" style={style}>
         <Launcher
           assistantName={name}
-          nudge={nudgeDue && !nudgeHidden && nudge ? nudge : null}
+          nudge={nudge.visible ? (info?.nudge.trim() ?? null) : null}
+          buttonRef={launcherRef}
           onOpen={openChat}
           onHideNudge={hideNudge}
         />
@@ -150,7 +136,11 @@ export function App({ retailer, api, host }: Props) {
 
   return (
     <div class="gotchu" style={style}>
-      <section class="panel" role="dialog" aria-label="Shopping assistant">
+      <section
+        class="panel"
+        role="dialog"
+        aria-label={name ? `Chat with ${name}` : 'Shopping assistant'}
+      >
         <header class="panel-header">
           <span class="avatar" aria-hidden="true">
             ✦
@@ -181,7 +171,14 @@ export function App({ retailer, api, host }: Props) {
               {messages.length === 0 && suggestions.length > 0 && (
                 <div class="suggestions">
                   {suggestions.map((s) => (
-                    <button key={s} type="button" onClick={() => sendText(s)}>
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => {
+                        void sendText(s);
+                        inputRef.current?.focus();
+                      }}
+                    >
                       {s}
                     </button>
                   ))}
@@ -221,6 +218,7 @@ export function App({ retailer, api, host }: Props) {
 
         <form class="composer" onSubmit={submit}>
           <input
+            ref={inputRef}
             type="text"
             value={draft}
             onInput={(e) => setDraft(e.currentTarget.value)}

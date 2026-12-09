@@ -10,7 +10,7 @@
   --gotchu-on-primary: #fbf6ec;
   --gotchu-accent: #b58a3c;
 
-  /* Shades of the accent: a light one for the orb, a dark one for text, a soft one for outlines. */
+  /* Shades of the accent: a light one for the orb, a dark one for text and focus rings, a soft one for outlines, a faint one for washes. */
   --gotchu-accent-light: color-mix(in srgb, var(--gotchu-accent), #fff 45%);
   --gotchu-accent-ink: color-mix(in srgb, var(--gotchu-accent), #000 32%);
   --gotchu-accent-line: color-mix(in srgb, var(--gotchu-accent), #fff 50%);
@@ -51,7 +51,7 @@ button:disabled {
 button:focus-visible,
 input:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--gotchu-accent);
+  outline: 2px solid var(--gotchu-accent-ink);
   outline-offset: 2px;
 }
 
@@ -104,6 +104,7 @@ a:focus-visible {
 .nudge {
   display: flex;
   align-items: center;
+  max-width: calc(100vw - 40px);
   background: var(--gotchu-surface);
   border-radius: 14px 14px 4px 14px;
   box-shadow: 0 4px 14px rgb(42 36 32 / 0.14);
@@ -119,6 +120,8 @@ a:focus-visible {
 }
 
 .nudge-close {
+  min-width: 32px;
+  min-height: 32px;
   padding: 4px 10px 4px 6px;
   border: none;
   background: transparent;
@@ -263,7 +266,7 @@ a:focus-visible {
   font-size: 13px;
 }
 
-.suggestions button:hover:not(:disabled) {
+.suggestions button:hover {
   border-color: var(--gotchu-accent);
   background: var(--gotchu-accent-wash);
 }

@@ -7,7 +7,7 @@ Right now it runs end to end against a demo store, with Nemotron on OpenRouter a
 ## Layout
 
 - `server/` is the chat API: Python 3.13, FastAPI, uv. `core/` holds the business logic, `adapters/` has the demo store and the OpenRouter AI, `api/` has the routes, and `bootstrap.py` wires them together. `core/` must not import adapters, FastAPI or vendor SDKs, and `lint-imports` checks this.
-- `server/retailers/` has one YAML config per store: name, colors, budget defaults, usage limits, assistant instructions and allowed origins.
+- `server/retailers/` has one YAML config per store: name, colors, budget defaults, usage limits, assistant instructions, allowed origins, and the assistant's name, a nudge message and suggestion buttons. Quote colors in YAML, like `"#b58a3c"`.
 - `widget/` is the embeddable chat widget: TypeScript and Preact, built into a single `dist/gotchu.js`. `widget/demo/index.html` is a fake store page for local testing.
 
 ## Setup
@@ -35,7 +35,7 @@ cd widget
 npm run dev
 ```
 
-Open http://localhost:5173/demo/, click "Need help shopping?" and type "ring under 200". Product cards come back, and clicking "Add to cart" bumps the cart count at the top of the page. The widget's dev server forwards `/api` calls to the Python server on port 8000.
+Open http://localhost:5173/demo/, click the gold ✦ button in the corner (or the "Looking for a gift?" bubble), or tap a suggestion. Then type "ring under 200". Product cards come back, and clicking "Add to cart" bumps the cart count at the top of the page. The widget's dev server forwards `/api` calls to the Python server on port 8000.
 
 ## Commands
 

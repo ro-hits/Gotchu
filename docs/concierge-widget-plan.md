@@ -39,7 +39,7 @@ Run server commands from `server/` and widget commands from `widget/`, in PowerS
 ## Review focus
 
 1. **A store that sets none of the new settings.** It shows no name, no nudge and no suggestions, and the fallback copy is used (Task 2 test `works for a store with no concierge settings`).
-2. **Tapping a suggestion while a reply is pending.** Suggestions are disabled while sending and gone after the first message (Task 2 tests).
+2. **Tapping a suggestion while a reply is pending.** Suggestions are gone while a reply is pending and after the first message (Task 2 tests).
 3. **A nudge already closed earlier in the visit.** A fresh mount of the widget doesn't show it again (Task 2 test `nudge stays closed for the visit`).
 4. **YAML suggestions that aren't text,** like `- 100`. They're turned into strings, and then the length limit is checked (Task 1 test `test_suggestions_are_text`).
 5. **Long product names in the narrow cards.** They wrap to at most two lines with an ellipsis. This is CSS only, so the reviewer checks it in the final browser look (Task 4).
@@ -103,7 +103,7 @@ Run server commands from `server/` and widget commands from `widget/`, in PowerS
     - `header names the assistant and the store`: the text `Gem · Demo Jewelry` and `here to help` are shown.
     - `tapping a suggestion sends it`: clicking the `Gift under $100` button calls `sendMessage` with `message: 'Gift under $100'`. The shopper bubble shows it.
     - `suggestions disappear after the first message`: after a reply, no `Engagement rings` button is shown.
-    - `suggestions are disabled while sending`.
+    - `suggestions are gone while a reply is pending`.
     - `shows the nudge after 4 seconds and opens the chat from it`: use fake timers. Before 4000 ms there's no `Looking for a gift?`. After it, the text is shown, and clicking it shows the greeting.
     - `nudge stays closed for the visit`: close it with the button named `Hide message`, unmount, mount again, advance 4000 ms, and the nudge is not shown.
     - `works for a store with no concierge settings`: with `assistantName: ''`, `nudge: ''` and `suggestions: []`:
@@ -120,7 +120,7 @@ Run server commands from `server/` and widget commands from `widget/`, in PowerS
     - The launcher is a round button with a ✦ and the aria-label above.
     - The nudge is a bubble button that opens the chat, plus a small `Hide message` button.
     - The header has an avatar, the title, a status line with a dot, and the existing checkout and close buttons.
-    - Suggestions are a row of buttons under the greeting. They show only while `messages.length === 0` and are disabled while `sending`.
+    - Suggestions are a row of buttons under the greeting. They show only while `messages.length === 0` and are gone while `sending`.
     - The waiting bubble is `role="status"`, with three `<span class="spark">✦</span>` marked `aria-hidden` and the copy.
     - The placeholder follows the constraints.
     - Set `--gotchu-accent` alongside the existing two CSS variables.

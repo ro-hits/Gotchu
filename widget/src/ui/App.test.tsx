@@ -232,20 +232,89 @@ describe('App', () => {
     vi.useFakeTimers();
     render(<App retailer="demo" api={fakeApi()} host={null} />);
 
-    await advance(3999);
+    await advance(100); // the store's settings arrive, and the 4 second wait starts
+    await advance(3000);
     expect(screen.queryByText('Looking for a gift?')).toBeNull();
 
-    await advance(1);
+    await advance(1100);
     fireEvent.click(screen.getByText('Looking for a gift?'));
 
     expect(screen.getByText('Hi there!')).toBeTruthy();
     expect(screen.queryByText('Looking for a gift?')).toBeNull();
   });
 
+  it('shows the nudge once per visit, even if the shopper ignores it', async () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<App retailer="demo" api={fakeApi()} host={null} />);
+
+    await advance(200); // the store settings arrive
+    await advance(4000);
+    expect(screen.getByText('Looking for a gift?')).toBeTruthy();
+    unmount();
+
+    render(<App retailer="demo" api={fakeApi()} host={null} />);
+    await advance(4000);
+
+    expect(screen.queryByText('Looking for a gift?')).toBeNull();
+  });
+
+  it('does not use up the nudge when the store has none', async () => {
+    vi.useFakeTimers();
+    const none = fakeApi({
+      getRetailer: vi.fn().mockResolvedValue(retailerInfo({ nudge: '' })),
+    });
+    const { unmount } = render(<App retailer="demo" api={none} host={null} />);
+    await advance(4000);
+    unmount();
+
+    expect(sessionStorage.getItem('gotchu:nudge-dismissed:demo')).toBeNull();
+  });
+
+  it('focuses the message box on open and the launcher on close', async () => {
+    render(<App retailer="demo" api={fakeApi()} host={null} />);
+
+    await openChat();
+    expect(document.activeElement).toBe(screen.getByLabelText('Message'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Gem' }));
+  });
+
+  it('keeps focus in the message box after a suggestion is sent', async () => {
+    render(
+      <App retailer="demo" api={fakeApi({ sendMessage: vi.fn(neverResolves) })} host={null} />,
+    );
+
+    await openChat();
+    fireEvent.click(screen.getByRole('button', { name: 'Gift under $100' }));
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Message'));
+  });
+
+  it('focuses the launcher after the nudge is hidden', async () => {
+    vi.useFakeTimers();
+    render(<App retailer="demo" api={fakeApi()} host={null} />);
+
+    await advance(200); // the store settings arrive
+    await advance(4000);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide message' }));
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chat with Gem' }));
+  });
+
+  it('names the dialog after the assistant', async () => {
+    render(<App retailer="demo" api={fakeApi()} host={null} />);
+
+    await openChat();
+
+    expect(screen.getByRole('dialog', { name: 'Chat with Gem' })).toBeTruthy();
+  });
+
   it('nudge stays closed for the visit', async () => {
     vi.useFakeTimers();
     const { unmount } = render(<App retailer="demo" api={fakeApi()} host={null} />);
 
+    await advance(200); // the store settings arrive
     await advance(4000);
     fireEvent.click(screen.getByRole('button', { name: 'Hide message' }));
     expect(screen.queryByText('Looking for a gift?')).toBeNull();
