@@ -1,7 +1,9 @@
 """FastAPI app. Run with: uv run fastapi dev src/gotchu/api/app.py"""
 
+from pathlib import Path
 from uuid import uuid4
 
+from dotenv import load_dotenv
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -67,4 +69,5 @@ def create_app(
     return app
 
 
+load_dotenv(Path(__file__).resolve().parents[3] / ".env")
 app = create_app()

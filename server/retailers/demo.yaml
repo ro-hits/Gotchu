@@ -1,7 +1,9 @@
 # Demo store used for local development and tests.
 name: Demo Jewelry
 store: demo   # which catalog and cart adapter to use
-ai: fake      # "fake" needs no API key
+ai: openrouter   # needs OPENROUTER_API_KEY in server/.env
+ai_model: nvidia/nemotron-3.5-super-vl:free
+categories: [ring, earrings, necklace, bracelet]
 currency: USD
 greeting: Hi! Tell me what you're looking for and your budget, like "ring under 200".
 colors:

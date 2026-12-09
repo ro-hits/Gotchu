@@ -1,22 +1,35 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 
 import pytest
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from gotchu.adapters.demo_store import DemoCatalog
-from gotchu.adapters.fake_ai import FakeAI
 from gotchu.adapters.memory_store import InMemoryConversationStore
+from gotchu.adapters.retailer_config import load_retailers
 from gotchu.api.app import _client_key, create_app
 from gotchu.api.rate_limit import RateLimiter
-from gotchu.bootstrap import Services
+from gotchu.bootstrap import DEFAULT_RETAILERS_DIR, Services
 from gotchu.core.chat import ChatService
-from gotchu.core.models import AIStep, RetailerConfig, Turn, UsageLimits
+from gotchu.core.models import RetailerConfig, SearchRequest, UsageLimits
+from tests.fakes import SearchThenReplyAI
+
+
+def _ai() -> SearchThenReplyAI:
+    return SearchThenReplyAI(
+        SearchRequest(category="ring", max_price_cents=20000), "Here are some rings."
+    )
+
+
+def _services(ai: SearchThenReplyAI | None = None) -> Services:
+    retailer = load_retailers(DEFAULT_RETAILERS_DIR)["demo"]
+    chat = ChatService(retailer, DemoCatalog(), ai or _ai(), InMemoryConversationStore())
+    return Services(chat={"demo": chat})
 
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(create_app())
+    return TestClient(create_app(_services()))
 
 
 def test_health(client: TestClient) -> None:
@@ -31,7 +44,7 @@ def test_ring_under_200_returns_rings_within_budget(client: TestClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["conversation_id"]
-    assert "rings under $200" in body["message"]
+    assert body["message"] == "Here are some rings."
     assert body["products"]
     for item in body["products"]:
         assert item["price_cents"] <= 20000
@@ -53,10 +66,10 @@ def test_cap_returns_a_new_conversation_id() -> None:
         id="demo",
         name="Demo",
         store="demo",
-        ai="fake",
+        ai="openrouter",
         limits=UsageLimits(messages_per_conversation=1),
     )
-    chat = ChatService(retailer, DemoCatalog(), FakeAI(), InMemoryConversationStore())
+    chat = ChatService(retailer, DemoCatalog(), _ai(), InMemoryConversationStore())
     client = TestClient(create_app(Services(chat={"demo": chat})))
 
     first = client.post("/api/v1/chat", json={"retailer": "demo", "message": "hi"}).json()
@@ -108,24 +121,12 @@ class FakeClock:
         return self.now
 
 
-class SpyAI:
-    def __init__(self) -> None:
-        self.calls = 0
-        self._inner = FakeAI()
-
-    async def next_step(
-        self, turns: Sequence[Turn], retailer: RetailerConfig, brief: str
-    ) -> AIStep:
-        self.calls += 1
-        return await self._inner.next_step(turns, retailer, brief)
-
-
 def _fake_clock() -> Callable[[], float]:
     return FakeClock()
 
 
 def test_chat_returns_429_after_the_limit() -> None:
-    client = TestClient(create_app(rate_limiter=RateLimiter(clock=_fake_clock())))
+    client = TestClient(create_app(_services(), RateLimiter(clock=_fake_clock())))
     statuses = [
         client.post("/api/v1/chat", json={"retailer": "demo", "message": "hi"}).status_code
         for _ in range(11)
@@ -134,7 +135,7 @@ def test_chat_returns_429_after_the_limit() -> None:
 
 
 def test_429_has_cors_headers() -> None:
-    client = TestClient(create_app(rate_limiter=RateLimiter(clock=_fake_clock())))
+    client = TestClient(create_app(_services(), RateLimiter(clock=_fake_clock())))
     headers = {"Origin": "http://localhost:5173"}
     for _ in range(10):
         client.post("/api/v1/chat", json={"retailer": "demo", "message": "hi"}, headers=headers)
@@ -148,7 +149,7 @@ def test_429_has_cors_headers() -> None:
 
 def test_limit_lifts_after_a_minute_on_the_injected_clock() -> None:
     clock = FakeClock()
-    client = TestClient(create_app(rate_limiter=RateLimiter(clock=clock)))
+    client = TestClient(create_app(_services(), RateLimiter(clock=clock)))
     body = {"retailer": "demo", "message": "hi"}
     for _ in range(10):
         assert client.post("/api/v1/chat", json=body).status_code == 200
@@ -158,10 +159,8 @@ def test_limit_lifts_after_a_minute_on_the_injected_clock() -> None:
 
 
 def test_ai_is_not_called_when_refused() -> None:
-    retailer = RetailerConfig(id="demo", name="Demo", store="demo", ai="fake")
-    spy = SpyAI()
-    chat = ChatService(retailer, DemoCatalog(), spy, InMemoryConversationStore())
-    client = TestClient(create_app(Services(chat={"demo": chat}), RateLimiter(clock=_fake_clock())))
+    spy = _ai()
+    client = TestClient(create_app(_services(spy), RateLimiter(clock=_fake_clock())))
     body = {"retailer": "demo", "message": "hi"}
     for _ in range(10):
         assert client.post("/api/v1/chat", json=body).status_code == 200
@@ -183,7 +182,7 @@ def test_client_key_uses_the_host() -> None:
 
 
 def test_two_ips_do_not_share_an_allowance() -> None:
-    app = create_app(rate_limiter=RateLimiter(clock=_fake_clock()))
+    app = create_app(_services(), RateLimiter(clock=_fake_clock()))
     first = TestClient(app, client=("1.1.1.1", 1))
     second = TestClient(app, client=("2.2.2.2", 1))
     body = {"retailer": "demo", "message": "hi"}
