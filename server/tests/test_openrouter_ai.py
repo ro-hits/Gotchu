@@ -36,7 +36,7 @@ def tool_call(arguments: Any, name: str = "search_products") -> dict[str, Any]:
 
 def make_ai(handler: Callable[[httpx.Request], httpx.Response]) -> OpenRouterAI:
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    return OpenRouterAI("k", "m", client=client)
+    return OpenRouterAI("secret-key-xyz", "m", client=client)
 
 
 def reply_with(message: dict[str, Any]) -> OpenRouterAI:
@@ -66,7 +66,7 @@ async def test_request_has_brief_history_tool_and_cap() -> None:
 
     request = seen[0]
     assert str(request.url).endswith("/chat/completions")
-    assert request.headers["Authorization"] == "Bearer k"
+    assert request.headers["Authorization"] == "Bearer secret-key-xyz"
     body = json.loads(request.content)
     assert body["model"] == "m"
     assert body["max_tokens"] == 300
@@ -130,6 +130,11 @@ async def test_infinite_price_is_ignored() -> None:
 
 
 @pytest.mark.anyio
+async def test_empty_arguments_mean_a_plain_search() -> None:
+    assert await ask(reply_with({"tool_calls": [tool_call("")]})) == Search(SearchRequest())
+
+
+@pytest.mark.anyio
 async def test_text_becomes_reply() -> None:
     assert await ask(reply_with({"content": "  Hi there "})) == Reply("Hi there")
 
@@ -169,3 +174,16 @@ async def test_failures_raise_ai_unavailable(
 ) -> None:
     with pytest.raises(AIUnavailable):
         await ask(make_ai(handler))
+
+
+@pytest.mark.anyio
+async def test_failure_is_logged_with_status_but_not_the_key(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    body = {"error": {"message": "No auth credentials found"}}
+    ai = make_ai(lambda request: httpx.Response(401, json=body))
+    with pytest.raises(AIUnavailable):
+        await ask(ai)
+    assert "401" in caplog.text
+    assert "No auth credentials found" in caplog.text
+    assert "secret-key-xyz" not in caplog.text

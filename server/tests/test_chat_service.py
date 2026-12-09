@@ -5,7 +5,14 @@ import pytest
 
 from gotchu.adapters.memory_store import InMemoryConversationStore
 from gotchu.core.brief import build_brief
-from gotchu.core.chat import BUSY_TEXT, FALLBACK_TEXT, FRESH_START_TEXT, MAX_STEPS, ChatService
+from gotchu.core.chat import (
+    BUSY_TEXT,
+    FALLBACK_TEXT,
+    FOUND_TEXT,
+    FRESH_START_TEXT,
+    MAX_STEPS,
+    ChatService,
+)
 from gotchu.core.models import (
     AIStep,
     AssistantMessage,
@@ -68,11 +75,11 @@ async def test_search_results_are_filtered_by_budget() -> None:
     reply = await service.handle("c1", "ring under 200")
 
     assert reply.text == "Here you go"
-    assert [p.id for p in reply.products] == ["cheap"]
+    assert [p.id for p in reply.products] == ["cheap", "pricey"]
     # The AI saw only the budget-filtered results.
     results = ai.seen[1][-1]
     assert isinstance(results, SearchResults)
-    assert [p.id for p in results.products] == ["cheap"]
+    assert [p.id for p in results.products] == ["cheap", "pricey"]
 
 
 async def test_history_is_kept_between_messages() -> None:
@@ -93,8 +100,23 @@ async def test_gives_up_after_too_many_searches() -> None:
 
     reply = await service.handle("c1", "anything")
 
-    assert reply.text == FALLBACK_TEXT
+    assert reply.text == FOUND_TEXT
+    assert [p.id for p in reply.products] == ["cheap", "pricey"]
     assert len(catalog.requests) == MAX_STEPS
+
+
+async def test_gives_up_politely_when_searches_find_nothing() -> None:
+    class EmptyCatalog:
+        async def search(self, request: SearchRequest) -> list[Product]:
+            return []
+
+    ai = ScriptedAI([Search(SearchRequest()) for _ in range(MAX_STEPS)])
+    service = ChatService(RETAILER, EmptyCatalog(), ai, InMemoryConversationStore())
+
+    reply = await service.handle("c1", "anything")
+
+    assert reply.text == FALLBACK_TEXT
+    assert reply.products == ()
 
 
 async def test_conversations_are_separate() -> None:

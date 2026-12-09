@@ -23,6 +23,13 @@ def _parse_limits(retailer_id: str, data: dict[str, Any]) -> UsageLimits:
     return UsageLimits(**values)
 
 
+def _list_setting(retailer_id: str, data: dict[str, Any], key: str) -> list[Any]:
+    value = data.get(key) or []
+    if not isinstance(value, list):
+        raise ValueError(f"{retailer_id}: {key} must be a list")
+    return value
+
+
 def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
     if not RETAILER_ID.match(retailer_id):
         raise ValueError(f"Bad store id {retailer_id!r}: use lowercase letters, digits and dashes")
@@ -42,11 +49,11 @@ def parse_retailer(retailer_id: str, data: dict[str, Any]) -> RetailerConfig:
         ai=data["ai"],
         colors=Colors(**(data.get("colors") or {})),
         budget=budget_rules,
-        allowed_origins=tuple(data.get("allowed_origins") or ()),
+        allowed_origins=tuple(_list_setting(retailer_id, data, "allowed_origins")),
         limits=_parse_limits(retailer_id, data.get("limits") or {}),
         instructions=(data.get("instructions") or "").strip(),
         ai_model=str(data.get("ai_model") or ""),
-        categories=tuple(str(c) for c in data.get("categories") or ()),
+        categories=tuple(str(c) for c in _list_setting(retailer_id, data, "categories")),
         **optional,
     )
 

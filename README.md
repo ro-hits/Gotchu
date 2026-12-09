@@ -19,7 +19,7 @@ cd server; uv sync
 cd ..\widget; npm install
 ```
 
-Create a free key at openrouter.ai and put `OPENROUTER_API_KEY=<key>` in `server/.env`. The server won't start without it. A free key allows about 25 chat messages a day.
+Create a free key at openrouter.ai and put `OPENROUTER_API_KEY=<key>` in `server/.env`. The server won't start without it. A free key allows about 20 to 25 chat messages a day.
 
 ## Running it
 

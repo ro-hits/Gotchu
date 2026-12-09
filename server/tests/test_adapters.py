@@ -100,3 +100,10 @@ def test_ai_model_and_categories_are_read(tmp_path: Path) -> None:
     assert config.ai_model == "some/model"
     assert config.categories == ("ring", "necklace")
     assert parse_retailer("x", {"name": "X", "store": "demo", "ai": "fake"}).categories == ()
+
+
+@pytest.mark.parametrize("key", ["categories", "allowed_origins"])
+def test_list_settings_must_be_lists(key: str) -> None:
+    data = {"name": "X", "store": "demo", "ai": "fake", key: "ring"}
+    with pytest.raises(ValueError, match=f"x: {key}"):
+        parse_retailer("x", data)

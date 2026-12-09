@@ -1,6 +1,7 @@
 """Talks to a model on OpenRouter (an OpenAI-style chat API) and turns its answer into an AIStep."""
 
 import json
+import logging
 from collections.abc import Sequence
 from typing import Any
 
@@ -20,6 +21,8 @@ from gotchu.core.models import (
 from gotchu.core.ports import AIUnavailable
 
 TOOL_NAME = "search_products"
+
+log = logging.getLogger(__name__)
 
 
 def _tool(retailer: RetailerConfig) -> dict[str, Any]:
@@ -94,7 +97,7 @@ def _step(message: dict[str, Any]) -> AIStep:
         function = message["tool_calls"][0]["function"]
         if function["name"] != TOOL_NAME:
             raise AIUnavailable(f"unknown tool {function['name']!r}")
-        args = json.loads(function["arguments"])
+        args = json.loads(function["arguments"] or "{}")
         if not isinstance(args, dict):
             raise AIUnavailable("tool arguments are not an object")
         return Search(
@@ -109,6 +112,17 @@ def _step(message: dict[str, Any]) -> AIStep:
     if not text:
         raise AIUnavailable("empty answer")
     return Reply(text)
+
+
+def _why(error: Exception) -> str:
+    """Status code and OpenRouter's message when there is one. Never headers or the key."""
+    if not isinstance(error, httpx.HTTPStatusError):
+        return f"{type(error).__name__}: {error}"
+    try:
+        detail = error.response.json()["error"]["message"]
+    except (ValueError, KeyError, TypeError):
+        detail = ""
+    return f"HTTP {error.response.status_code} {detail}".strip()
 
 
 class OpenRouterAI:
@@ -151,4 +165,5 @@ class OpenRouterAI:
             ValueError,
             AttributeError,
         ) as error:
+            log.warning("AI request failed: %s", _why(error))
             raise AIUnavailable(str(error)) from error

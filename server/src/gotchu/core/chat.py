@@ -18,6 +18,7 @@ from gotchu.core.ports import AIModel, AIUnavailable, Catalog, ConversationStore
 MAX_STEPS = 3
 
 FALLBACK_TEXT = "Sorry, I couldn't finish that one. Could you say it another way?"
+FOUND_TEXT = "Here's what I found."
 BUSY_TEXT = "Sorry, I'm a bit busy right now. Please try again in a moment."
 FRESH_START_TEXT = "That was a long chat, so let's start fresh. What are you looking for?"
 
@@ -45,7 +46,7 @@ class ChatService:
 
         window = trim_history(turns, limits.history_turns)
         products: tuple[Product, ...] = ()
-        text = FALLBACK_TEXT
+        text = ""
         try:
             for _ in range(MAX_STEPS):
                 step = await self._ai.next_step(window, self.retailer, self._brief)
@@ -60,6 +61,8 @@ class ChatService:
         except AIUnavailable:
             return ChatReply(BUSY_TEXT, ())
 
+        if not text:
+            text = FOUND_TEXT if products else FALLBACK_TEXT
         turns.append(AssistantMessage(text))
         await self._conversations.save(conversation_id, turns)
         return ChatReply(text=text, products=products)
