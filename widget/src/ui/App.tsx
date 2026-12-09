@@ -4,6 +4,7 @@ import type { HostActions } from '../host';
 import { Launcher } from './Launcher';
 import { ProductCard } from './ProductCard';
 import { readSession, writeSession } from './session';
+import { TypedText } from './TypedText';
 import { useNudge } from './useNudge';
 
 interface Props {
@@ -17,6 +18,8 @@ interface Message {
   from: 'shopper' | 'assistant';
   text: string;
   products: Product[];
+  /** True while an assistant reply is still typing in. */
+  typing: boolean;
 }
 
 const STORAGE_KEY = 'gotchu:conversation';
@@ -49,9 +52,11 @@ export function App({ retailer, api, host }: Props) {
     wasOpen.current = open;
   }, [open]);
 
-  useEffect(() => {
+  function scrollToEnd() {
     listRef.current?.lastElementChild?.scrollIntoView?.({ block: 'end' });
-  }, [messages]);
+  }
+
+  useEffect(scrollToEnd, [messages]);
 
   function hideNudge() {
     nudge.hide();
@@ -64,8 +69,12 @@ export function App({ retailer, api, host }: Props) {
   }
 
   function push(from: Message['from'], text: string, products: Product[] = []) {
-    const message = { id: nextId.current++, from, text, products };
+    const message = { id: nextId.current++, from, text, products, typing: from === 'assistant' };
     setMessages((current) => [...current, message]);
+  }
+
+  function finishTyping(id: number) {
+    setMessages((current) => current.map((m) => (m.id === id ? { ...m, typing: false } : m)));
   }
 
   function submit(event: Event) {
@@ -188,8 +197,12 @@ export function App({ retailer, api, host }: Props) {
           )}
           {messages.map((m) => (
             <li key={m.id} class={`message ${m.from}`}>
-              <p>{m.text}</p>
-              {m.products.length > 0 && (
+              {m.typing ? (
+                <TypedText text={m.text} onGrow={scrollToEnd} onDone={() => finishTyping(m.id)} />
+              ) : (
+                <p>{m.text}</p>
+              )}
+              {!m.typing && m.products.length > 0 && (
                 <ul class="cards">
                   {m.products.map((p) => (
                     <ProductCard key={p.id} product={p} onAddToCart={host ? addToCart : null} />

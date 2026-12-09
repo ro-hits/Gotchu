@@ -12,6 +12,8 @@ DEFAULT_BRIEF = (
 
 def build_brief(retailer: RetailerConfig) -> str:
     brief = DEFAULT_BRIEF.format(name=retailer.name)
+    if retailer.assistant_name:
+        brief += f" Your name is {retailer.assistant_name}."
     if retailer.instructions:
         brief += "\n\n" + retailer.instructions
     return brief

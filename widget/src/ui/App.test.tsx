@@ -77,6 +77,7 @@ afterEach(() => {
   cleanup();
   sessionStorage.clear();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('App', () => {
@@ -342,6 +343,62 @@ describe('App', () => {
     await advance(4000);
 
     expect(screen.queryByText('Looking for a gift?')).toBeNull();
+  });
+
+  describe('reply typing in', () => {
+    const reply = 'Here are 1 rings under $200.';
+
+    function typedSoFar(container: Element) {
+      const replies = container.querySelectorAll('.message.assistant');
+      return replies[replies.length - 1].querySelector('[aria-hidden="true"]')?.textContent;
+    }
+
+    async function sendWithFakeTimers(container: Element) {
+      vi.useFakeTimers();
+      await advance(100);
+      fireEvent.click(screen.getByRole('button', { name: 'Chat with Gem' }));
+      fireEvent.input(screen.getByLabelText('Message'), { target: { value: 'ring' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      await advance(0);
+      return () => typedSoFar(container);
+    }
+
+    it('types the reply word by word, then shows the cards', async () => {
+      const { container } = render(<App retailer="demo" api={fakeApi()} host={null} />);
+      const typed = await sendWithFakeTimers(container);
+
+      await advance(100);
+      expect(typed()).toBe('Here are ');
+      expect(screen.queryByText(ring.name)).toBeNull();
+      // Screen readers get the whole reply straight away.
+      expect(screen.getByText(reply)).toBeTruthy();
+
+      await advance(500);
+      expect(container.querySelector('.caret')).toBeNull();
+      expect(screen.getByText(reply)).toBeTruthy();
+      expect(screen.getByText(ring.name)).toBeTruthy();
+    });
+
+    it('does not type a reply again after the chat is reopened', async () => {
+      const { container } = render(<App retailer="demo" api={fakeApi()} host={null} />);
+      await sendWithFakeTimers(container);
+      await advance(600);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Chat with Gem' }));
+
+      expect(container.querySelector('.caret')).toBeNull();
+      expect(screen.getByText(ring.name)).toBeTruthy();
+    });
+
+    it('still types when the computer asks for less motion', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: true }));
+      const { container } = render(<App retailer="demo" api={fakeApi()} host={null} />);
+      const typed = await sendWithFakeTimers(container);
+
+      await advance(100);
+      expect(typed()).toBe('Here are ');
+    });
   });
 
   it('works for a store with no concierge settings', async () => {

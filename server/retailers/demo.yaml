@@ -5,8 +5,8 @@ ai: openrouter   # needs OPENROUTER_API_KEY in server/.env
 ai_model: nvidia/nemotron-3.5-super-vl:free
 categories: [ring, earrings, necklace, bracelet]
 currency: USD
-greeting: Hi! Tell me what you're looking for and your budget, like "ring under 200".
-assistant_name: Gem
+greeting: Hi, I'm Gotchu ✦ Finding the right gift is my thing. Who are we shopping for?
+assistant_name: Gotchu
 nudge: Looking for a gift?
 suggestions: [Gift under $100, Engagement rings, Something for mom]
 colors:

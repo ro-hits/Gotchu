@@ -243,6 +243,31 @@ a:focus-visible {
   box-shadow: 0 1px 2px rgb(42 36 32 / 0.06);
 }
 
+/* The reply as it types in: a blinking gold caret after the last word. */
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--gotchu-accent);
+  animation: gotchu-blink 0.9s steps(1) infinite;
+}
+
+/* Product cards fade in once the reply has finished typing. */
+.message .cards {
+  animation: gotchu-fade-in 0.25s ease-out;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .message.shopper p {
   margin-left: auto;
   background: var(--gotchu-primary);
@@ -436,14 +461,52 @@ a:focus-visible {
   }
 }
 
+@keyframes gotchu-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes gotchu-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gotchu-glow {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes gotchu-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* "Reduce motion" turns off movement only. Fading and the typing caret stay,
+   so the chat still feels live. */
 @media (prefers-reduced-motion: reduce) {
-  .spark,
   .nudge {
     animation: none;
   }
 
   .spark {
-    opacity: 1;
+    animation-name: gotchu-glow;
+  }
+
+  .message .cards {
+    animation-name: gotchu-appear;
   }
 
   .launcher {

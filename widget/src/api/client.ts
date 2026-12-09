@@ -18,7 +18,7 @@ export interface RetailerInfo {
   name: string;
   currency: string;
   greeting: string;
-  /** The assistant's name, such as "Gem". Empty when the store hasn't named it. */
+  /** The assistant's name, such as "Gotchu". Empty when the store hasn't named it. */
   assistantName: string;
   /** The speech bubble shown by the launcher. Empty means no nudge. */
   nudge: string;

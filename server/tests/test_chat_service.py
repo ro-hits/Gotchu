@@ -225,6 +225,11 @@ def test_brief_names_the_store() -> None:
     assert build_brief(RETAILER) == DEFAULT_BRIEF.format(name="Test")
 
 
+def test_brief_gives_the_assistant_its_name() -> None:
+    brief = build_brief(replace(RETAILER, assistant_name="Gotchu"))
+    assert brief == DEFAULT_BRIEF.format(name="Test") + " Your name is Gotchu."
+
+
 def test_brief_adds_store_instructions() -> None:
     brief = build_brief(replace(RETAILER, instructions="Mention free shipping."))
     assert brief == DEFAULT_BRIEF.format(name="Test") + "\n\nMention free shipping."
