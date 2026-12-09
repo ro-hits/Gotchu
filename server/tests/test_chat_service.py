@@ -5,7 +5,7 @@ import pytest
 
 from gotchu.adapters.memory_store import InMemoryConversationStore
 from gotchu.core.brief import build_brief
-from gotchu.core.chat import FALLBACK_TEXT, FRESH_START_TEXT, MAX_STEPS, ChatService
+from gotchu.core.chat import BUSY_TEXT, FALLBACK_TEXT, FRESH_START_TEXT, MAX_STEPS, ChatService
 from gotchu.core.models import (
     AIStep,
     AssistantMessage,
@@ -20,6 +20,7 @@ from gotchu.core.models import (
     UsageLimits,
     UserMessage,
 )
+from gotchu.core.ports import AIUnavailable
 
 pytestmark = pytest.mark.anyio
 
@@ -44,7 +45,7 @@ class IgnoresPriceCatalog:
 
 
 class ScriptedAI:
-    def __init__(self, steps: list[AIStep]) -> None:
+    def __init__(self, steps: list[AIStep | Exception]) -> None:
         self.steps = steps
         self.seen: list[list[Turn]] = []
         self.briefs: list[str] = []
@@ -54,7 +55,10 @@ class ScriptedAI:
     ) -> AIStep:
         self.seen.append(list(turns))
         self.briefs.append(brief)
-        return self.steps.pop(0)
+        step = self.steps.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        return step
 
 
 async def test_search_results_are_filtered_by_budget() -> None:
@@ -124,6 +128,51 @@ async def test_ai_sees_trimmed_history() -> None:
     assert len(await store.load("c1")) == 6
 
 
+async def test_busy_ai_gets_the_busy_reply() -> None:
+    store = InMemoryConversationStore()
+    ai = ScriptedAI([AIUnavailable()])
+    service = ChatService(RETAILER, IgnoresPriceCatalog(), ai, store)
+
+    reply = await service.handle("c1", "hello")
+
+    assert reply.text == BUSY_TEXT
+    assert reply.products == ()
+    assert await store.load("c1") == []
+
+
+async def test_ai_failing_after_a_search_saves_nothing() -> None:
+    store = InMemoryConversationStore()
+    ai = ScriptedAI([Search(SearchRequest()), AIUnavailable()])
+    service = ChatService(RETAILER, IgnoresPriceCatalog(), ai, store)
+
+    reply = await service.handle("c1", "ring")
+
+    assert reply.text == BUSY_TEXT
+    assert reply.products == ()
+    assert await store.load("c1") == []
+
+
+async def test_history_is_trimmed_once_per_message() -> None:
+    retailer = replace(RETAILER, limits=UsageLimits(history_turns=3))
+    store = InMemoryConversationStore()
+    earlier: list[Turn] = [
+        UserMessage("q1"),
+        AssistantMessage("a1"),
+        UserMessage("q2"),
+        AssistantMessage("a2"),
+    ]
+    await store.save("c1", earlier)
+    ai = ScriptedAI([Search(SearchRequest()), Search(SearchRequest()), Reply("ok")])
+    service = ChatService(retailer, IgnoresPriceCatalog(), ai, store)
+
+    await service.handle("c1", "q3")
+
+    assert all(window[0] == ai.seen[0][0] for window in ai.seen)
+    assert isinstance(ai.seen[1][-1], SearchResults)
+    assert ai.seen[1][:-1] == ai.seen[0]
+    assert ai.seen[2][:-1] == ai.seen[1]
+
+
 async def test_cap_starts_a_fresh_chat_without_calling_the_ai() -> None:
     retailer = replace(RETAILER, limits=UsageLimits(messages_per_conversation=2))
     store = InMemoryConversationStore()
@@ -145,7 +194,8 @@ async def test_cap_starts_a_fresh_chat_without_calling_the_ai() -> None:
 DEFAULT_BRIEF = (
     "You are the shopping assistant for {name}. Only help shoppers find and buy products "
     "from this store. If asked about anything else, say in one sentence that you can only "
-    "help with shopping here."
+    "help with shopping here. Keep replies to one or two short sentences and don't list "
+    "products, because they're shown to the shopper as cards."
 )
 
 

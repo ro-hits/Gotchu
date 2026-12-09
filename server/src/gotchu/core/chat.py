@@ -12,12 +12,13 @@ from gotchu.core.models import (
     SearchResults,
     UserMessage,
 )
-from gotchu.core.ports import AIModel, Catalog, ConversationStore
+from gotchu.core.ports import AIModel, AIUnavailable, Catalog, ConversationStore
 
 # How many times the AI may search before it has to answer.
 MAX_STEPS = 3
 
 FALLBACK_TEXT = "Sorry, I couldn't finish that one. Could you say it another way?"
+BUSY_TEXT = "Sorry, I'm a bit busy right now. Please try again in a moment."
 FRESH_START_TEXT = "That was a long chat, so let's start fresh. What are you looking for?"
 
 
@@ -42,18 +43,22 @@ class ChatService:
             return ChatReply(FRESH_START_TEXT, (), new_conversation=True)
         turns.append(UserMessage(message))
 
+        window = trim_history(turns, limits.history_turns)
         products: tuple[Product, ...] = ()
         text = FALLBACK_TEXT
-        for _ in range(MAX_STEPS):
-            step = await self._ai.next_step(
-                trim_history(turns, limits.history_turns), self.retailer, self._brief
-            )
-            if isinstance(step, Reply):
-                text = step.text
-                break
-            found = await self._catalog.search(step.request)
-            products = tuple(apply_budget(found, step.request, self.retailer.budget))
-            turns.append(SearchResults(step.request, products))
+        try:
+            for _ in range(MAX_STEPS):
+                step = await self._ai.next_step(window, self.retailer, self._brief)
+                if isinstance(step, Reply):
+                    text = step.text
+                    break
+                found = await self._catalog.search(step.request)
+                products = tuple(apply_budget(found, step.request, self.retailer.budget))
+                results = SearchResults(step.request, products)
+                turns.append(results)
+                window.append(results)
+        except AIUnavailable:
+            return ChatReply(BUSY_TEXT, ())
 
         turns.append(AssistantMessage(text))
         await self._conversations.save(conversation_id, turns)

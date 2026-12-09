@@ -6,6 +6,10 @@ from typing import Protocol
 from gotchu.core.models import AIStep, Product, RetailerConfig, SearchRequest, Turn
 
 
+class AIUnavailable(Exception):
+    """The AI is busy or broken, so it can't answer right now."""
+
+
 class Catalog(Protocol):
     async def search(self, request: SearchRequest) -> list[Product]: ...
 
